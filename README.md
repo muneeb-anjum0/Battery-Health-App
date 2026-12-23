@@ -1,4 +1,4 @@
-# PixCell (Battery Health App)
+# Battery Health App
 
 Zero-install Windows battery health dashboard that silently runs `powercfg /batteryreport` and opens a local, offline pixelated HTML dashboard with wear stats, interactive charts, and collapsible logs.
 
