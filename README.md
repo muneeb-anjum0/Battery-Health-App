@@ -16,11 +16,11 @@ Zero-install Windows battery health dashboard that silently runs `powercfg /batt
 
 ## Files in This Repository
 
-* `BatteryHealth.bat` — Double-click launcher (runs silently in the background).
-* `scripts/generate-report.ps1` — Calls Windows `powercfg /batteryreport`, writes `data/battery-report.html` and `battery-data.js`, and opens the dashboard in your default browser.
-* `BatteryHealth.html` — Single-file offline dashboard (HTML + CSS + JS).
-* `data/battery-report.html` — Created/overwritten locally each time you run `BatteryHealth.bat`.
-* `battery-data.js` — Created/overwritten locally each time you run `BatteryHealth.bat`.
+* `BatteryHealth.bat` - Double-click launcher (runs silently in the background).
+* `scripts/generate-report.ps1` - Calls Windows `powercfg /batteryreport`, writes `data/battery-report.html` and `battery-data.js`, and opens the dashboard in your default browser.
+* `BatteryHealth.html` - Single-file offline dashboard (HTML + CSS + JS).
+* `data/battery-report.html` - Created/overwritten locally each time you run `BatteryHealth.bat`.
+* `battery-data.js` - Created/overwritten locally each time you run `BatteryHealth.bat`.
 
 ## How It Works
 
