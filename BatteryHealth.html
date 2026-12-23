@@ -1,0 +1,3809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Battery Health</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --bg-dot: #d7deeb;
+      --surface: #ffffff;
+      --surface-soft: #f4f6fb;
+      --surface-tint: #eef2f9;
+      --ink: #151926;
+      --ink-2: #40495f;
+      --ink-muted: #68738b;
+      --border: #151926;
+      --border-soft: #ced6e6;
+      --shadow-hard: 4px 4px 0 #d5dceb;
+      --shadow-ink: 3px 3px 0 #151926;
+      --shadow-sm: 2px 2px 0 #d5dceb;
+
+      --emerald: #05a87a;
+      --emerald-bright: #10c793;
+      --emerald-bg: #e4fbf3;
+      --emerald-line: #058c66;
+
+      --cobalt: #2563eb;
+      --cobalt-bg: #e8f0ff;
+      --cobalt-line: #1d4ed8;
+
+      --amber: #d97706;
+      --amber-bright: #f59e0b;
+      --amber-bg: #fff4dd;
+
+      --coral: #dc2626;
+      --coral-bright: #ef4444;
+      --coral-bg: #feeaea;
+
+      --violet: #7c3aed;
+      --violet-bg: #f2ebff;
+
+      --font-num: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-display: "Pixelify Sans", "Cascadia Mono", "Consolas", monospace;
+      --font-pixel: "Pixelify Sans", "Cascadia Mono", "Consolas", monospace;
+      --font-body: "IBM Plex Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dot) 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 13px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-variant-numeric: tabular-nums; }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+
+    /* Pixel Corner Frame Utility */
+    .px-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      position: relative;
+    }
+
+    .px-card-accent {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 5px 5px 0 var(--border);
+      position: relative;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 2px dashed var(--border-soft);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0 var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .brand-meta {
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-pixel);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-meta .dot-sep {
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      background: var(--border-soft);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn, select.btn {
+      appearance: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-ink);
+      padding: 7px 12px;
+      font-family: var(--font-pixel);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+
+    .btn:hover, select.btn:hover {
+      background: var(--surface-tint);
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--border);
+    }
+
+    .btn-primary {
+      background: var(--cobalt);
+      color: #ffffff;
+      border-color: var(--border);
+    }
+
+    .btn-primary:hover {
+      background: var(--cobalt-line);
+    }
+
+    .btn-ghost {
+      box-shadow: none;
+      border-color: var(--border-soft);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border);
+      color: var(--ink);
+      background: var(--surface-tint);
+    }
+
+    /* Sample banner */
+    .sample-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--amber-bg);
+      border: 2px solid var(--amber);
+      box-shadow: 3px 3px 0 #f4d69c;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      color: #78350f;
+    }
+
+    .sample-bar.show { display: flex; }
+    .sample-tag {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: var(--amber-bright);
+      color: #ffffff;
+      padding: 2px 7px;
+      border: 1.5px solid var(--ink);
+      margin-right: 6px;
+      display: inline-block;
+    }
+
+    /* Empty / Error state */
+    .empty-card {
+      max-width: 600px;
+      margin: 56px auto;
+      padding: 36px 30px;
+      text-align: center;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 6px 6px 0 var(--border);
+    }
+
+    .empty-card h2 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      margin: 14px 0 8px;
+      line-height: 1.1;
+    }
+
+    .empty-card p {
+      margin: 0 auto 22px;
+      color: var(--ink-2);
+      max-width: 440px;
+      font-size: 12.5px;
+    }
+
+    .error-box {
+      margin: 0 auto 20px;
+      padding: 12px 14px;
+      background: var(--coral-bg);
+      border: 2px solid var(--coral);
+      color: #991b1b;
+      text-align: left;
+      font-size: 12px;
+      word-break: break-word;
+    }
+
+    .empty-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Drag Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(246, 248, 252, 0.88);
+      display: none;
+      place-items: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .drop-overlay.show { display: grid; }
+
+    .drop-box {
+      background: var(--surface);
+      border: 3px dashed var(--cobalt);
+      box-shadow: 6px 6px 0 var(--border);
+      padding: 40px 48px;
+      text-align: center;
+    }
+
+    .drop-box h3 {
+      margin: 12px 0 6px;
+      font-family: var(--font-display);
+      font-size: 24px;
+    }
+
+    /* Badges */
+    .px-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 2px solid var(--ink);
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .px-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .badge-emerald { background: var(--emerald-bg); color: #046c4e; border-color: #046c4e; }
+    .badge-cobalt { background: var(--cobalt-bg); color: #1e40af; border-color: #1e40af; }
+    .badge-amber { background: var(--amber-bg); color: #92400e; border-color: #b45309; }
+    .badge-coral { background: var(--coral-bg); color: #991b1b; border-color: #b91c1c; }
+    .badge-violet { background: var(--violet-bg); color: #5b21b6; border-color: #6d28d9; }
+    .badge-neutral { background: var(--surface-soft); color: var(--ink-2); border-color: var(--border-soft); }
+
+    /* Hero Layman Card */
+    .hero-card {
+      padding: 24px 26px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 5px 5px 0 var(--border);
+      overflow: hidden;
+    }
+
+    .hero-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--emerald);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .hero-copy {
+      flex: 1 1 360px;
+      min-width: 0;
+    }
+
+    .hero-kicker {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-verdict {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+      max-width: 600px;
+    }
+
+    .hero-score {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .score-num {
+      font-family: var(--font-num);
+      font-size: 58px;
+      font-weight: 800;
+      line-height: 0.94;
+      color: var(--emerald);
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-unit {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Iconic 20-block Pixel Battery Meter */
+    .pixel-battery-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .pixel-battery-shell {
+      flex: 1;
+      border: 3px solid var(--ink);
+      background: var(--surface-soft);
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      gap: 4px;
+      box-shadow: inset 0 2px 0 rgba(21, 25, 38, 0.07);
+    }
+
+    .px-block {
+      height: 28px;
+      border: 1.5px solid rgba(21, 25, 38, 0.14);
+      background: repeating-linear-gradient(
+        -45deg,
+        #eceff5,
+        #eceff5 3px,
+        #e1e6f0 3px,
+        #e1e6f0 6px
+      );
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .px-block.filled {
+      border-color: rgba(21, 25, 38, 0.35);
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.42), inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .px-block.filled.emerald { background: var(--emerald-bright); }
+    .px-block.filled.cobalt { background: #3b82f6; }
+    .px-block.filled.amber { background: var(--amber-bright); }
+    .px-block.filled.coral { background: var(--coral-bright); }
+
+    .pixel-battery-cap {
+      width: 11px;
+      height: 22px;
+      background: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .meter-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .meter-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meter-swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--ink);
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    /* Simple 4-Widget Stat Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .stat-pip {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .stat-value {
+      font-family: var(--font-num);
+      font-size: 31px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--ink);
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.is-text {
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .stat-unit {
+      font-family: var(--font-display);
+      font-size: 0.66em;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-left: 6px;
+      color: var(--ink-2);
+    }
+
+    .stat-explain {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
+    .px-mini-meter {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 2px;
+      margin-top: 2px;
+    }
+
+    .px-mini-cell {
+      height: 7px;
+      background: #e9edf5;
+      border: 1px solid rgba(21, 25, 38, 0.14);
+    }
+
+    .px-mini-cell.on {
+      border-color: rgba(21, 25, 38, 0.35);
+    }
+
+    /* Plain-English 3 Takeaways */
+    .takeaways-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .takeaway {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      border-top: 4px solid var(--cobalt);
+    }
+
+    .takeaway.good { border-top-color: var(--emerald); }
+    .takeaway.warn { border-top-color: var(--amber-bright); }
+    .takeaway.bad { border-top-color: var(--coral-bright); }
+    .takeaway.violet { border-top-color: var(--violet); }
+
+    .takeaway-k {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      margin-bottom: 5px;
+    }
+
+    .takeaway-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin: 0 0 4px;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .takeaway-body {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.48;
+    }
+
+    /* Section Header Bar for Collapsible Deep Dive */
+    .details-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+
+    .details-heading {
+      font-family: var(--font-pixel);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .details-heading::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: var(--cobalt);
+      border: 1.5px solid var(--ink);
+    }
+
+    /* Collapsible Accordions */
+    .accordion-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .acc {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-hard);
+    }
+
+    .acc.open {
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    .acc-trigger {
+      width: 100%;
+      background: var(--surface);
+      border: 0;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      transition: background 0.12s ease;
+    }
+
+    .acc-trigger:hover {
+      background: var(--surface-soft);
+    }
+
+    .acc.open .acc-trigger {
+      background: var(--surface-soft);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .acc-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .acc-square {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      position: relative;
+      display: grid;
+      place-items: center;
+      font-size: 0;
+      color: var(--ink);
+      transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .acc-square::before,
+    .acc-square::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .acc-square::before {
+      width: 11px;
+      height: 2.5px;
+    }
+
+    .acc-square::after {
+      width: 2.5px;
+      height: 11px;
+    }
+
+    .acc.open .acc-square {
+      background: var(--cobalt);
+      border-color: var(--ink);
+      color: #ffffff;
+      transform: rotate(180deg) scale(1.04);
+    }
+
+    .acc.open .acc-square::after {
+      transform: scaleY(0) rotate(90deg);
+      opacity: 0;
+    }
+
+    .acc-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .acc-desc {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .acc-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .acc-hint {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.055em;
+      min-width: 36px;
+      text-align: right;
+      transition: color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc.open .acc-hint {
+      color: var(--cobalt);
+    }
+
+    .acc-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc.open .acc-collapse {
+      grid-template-rows: 1fr;
+    }
+
+    .acc-collapse-inner {
+      overflow: hidden;
+      min-height: 0;
+      opacity: 0;
+      transform: translateY(-10px);
+      visibility: hidden;
+      transition:
+        opacity 0.22s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.34s;
+    }
+
+    .acc.open .acc-collapse-inner {
+      opacity: 1;
+      transform: translateY(0);
+      visibility: visible;
+      transition:
+        opacity 0.28s ease 0.08s,
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.04s,
+        visibility 0s linear 0s;
+    }
+
+    .acc-body {
+      padding: 18px 18px 20px;
+    }
+
+    /* Helper note inside expanded cards */
+    .plain-note {
+      background: var(--surface-soft);
+      border: 1.5px dashed var(--border-soft);
+      padding: 10px 13px;
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-bottom: 16px;
+    }
+
+    .plain-note strong {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+
+    /* Tank Comparison (Capacity & Energy) */
+    .tank-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .tank-box {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .tank-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .tank-title {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      color: var(--ink-2);
+      text-transform: uppercase;
+    }
+
+    .tank-num {
+      font-family: var(--font-num);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tank-track {
+      height: 18px;
+      background: #e7ebf3;
+      border: 2px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tank-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .tank-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 7px;
+    }
+
+    .energy-chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .energy-chip {
+      border: 1.5px solid var(--border-soft);
+      background: var(--surface);
+      padding: 10px 12px;
+    }
+
+    .energy-chip-k {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.045em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .energy-chip-v {
+      font-family: var(--font-num);
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .energy-chip-v.is-text {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* Segmented toggle */
+    .seg {
+      display: inline-flex;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .seg button + button {
+      border-left: 2px solid var(--border);
+    }
+
+    .seg button.active {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    /* Charts */
+    .chart-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .charts-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .chart-panel {
+      background: var(--surface-soft);
+      border: 2px solid var(--border);
+      padding: 14px 14px 12px;
+      min-width: 0;
+    }
+
+    .chart-panel.full {
+      margin-top: 0;
+    }
+
+    .chart-panel-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .chart-panel-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 225px;
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-soft);
+      padding: 6px 4px 2px;
+    }
+
+    .chart-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-box svg text {
+      font-family: var(--font-num);
+      font-weight: 600;
+    }
+
+    .chart-empty {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--ink-muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 9px;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-box {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--ink);
+      display: inline-block;
+    }
+
+    .legend-dash {
+      width: 14px;
+      height: 0;
+      border-top: 2px dashed currentColor;
+      display: inline-block;
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 300;
+      background: var(--ink);
+      color: #ffffff;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(37, 99, 235, 0.55);
+      padding: 8px 11px;
+      font-size: 11px;
+      max-width: 260px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .tooltip strong {
+      font-family: var(--font-pixel);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      display: block;
+      color: #93c5fd;
+      margin-bottom: 3px;
+    }
+
+    /* Specs Grid */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .spec-item {
+      border: 1.5px solid var(--border-soft);
+      background: var(--surface-soft);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .spec-k {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .spec-v {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    /* Tabs & Tables */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      background: var(--surface-soft);
+      color: var(--ink-2);
+      border: 2px solid var(--border-soft);
+      padding: 6px 11px;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      background: var(--cobalt);
+      border-color: var(--border);
+      color: #ffffff;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    .tab-count {
+      background: rgba(21, 25, 38, 0.09);
+      padding: 1px 5px;
+      font-size: 9px;
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .search-input {
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--border);
+      padding: 6px 10px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      min-width: 190px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--cobalt);
+      box-shadow: 2px 2px 0 var(--cobalt-bg);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 2px solid var(--border);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 9px 12px;
+      background: var(--ink);
+      color: #ffffff;
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #f9fafd;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--cobalt-bg); }
+    tr.summary-row td {
+      background: var(--emerald-bg) !important;
+      font-weight: 700;
+    }
+
+    .num { text-align: right; }
+
+    /* Footer */
+    .footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 2px dashed var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .takeaways-grid { grid-template-columns: 1fr; }
+      .charts-two { grid-template-columns: 1fr; }
+      .tank-grid { grid-template-columns: 1fr; }
+      .hero-score { text-align: left; }
+    }
+
+    @media (max-width: 620px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .spec-grid { grid-template-columns: 1fr; }
+      .energy-chips { grid-template-columns: 1fr; }
+      .hero-verdict { font-size: 25px; }
+      .score-num { font-size: 44px; }
+      .acc-hint { display: none; }
+      .px-block { height: 22px; }
+      .pixel-battery-shell { gap: 2px; padding: 4px; }
+      .app { padding: 14px 12px 40px; }
+    }
+
+
+    /* === Motion & Animation System (v6) === */
+    .boot-scanline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--emerald-bright), var(--cobalt), var(--violet));
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    body.is-booting .boot-scanline {
+      animation: bootScan 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes bootScan {
+      0%   { transform: scaleX(0); opacity: 1; }
+      68%  { transform: scaleX(1); opacity: 1; }
+      100% { transform: scaleX(1); opacity: 0; }
+    }
+
+    @keyframes bootDrop {
+      0%   { opacity: 0; transform: translateY(-16px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes markPop {
+      0%   { opacity: 0; transform: scale(0.72) rotate(-8deg); }
+      65%  { opacity: 1; transform: scale(1.07) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    @keyframes cardStamp {
+      0%   { opacity: 0; transform: translateY(20px) scale(0.975); box-shadow: 0 0 0 #d5dceb; }
+      72%  { opacity: 1; transform: translateY(-2px) scale(1.005); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes stripeSweep {
+      0%   { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    @keyframes pxBlockStep {
+      0%   { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes batteryShimmer {
+      0%   { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+      18%  { opacity: 0.45; }
+      50%  { transform: translateX(460%) skewX(-18deg); opacity: 0; }
+      100% { transform: translateX(460%) skewX(-18deg); opacity: 0; }
+    }
+
+    @keyframes miniCellPop {
+      0%   { opacity: 0; transform: scale(0.3); }
+      65%  { opacity: 1; transform: scale(1.18); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    @keyframes pipPing {
+      0%   { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.42); }
+      100% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+    }
+
+    @keyframes barFillX {
+      0%   { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+
+    @keyframes barRise {
+      0%   { transform: scaleY(0); opacity: 0.3; }
+      72%  { transform: scaleY(1.03); opacity: 1; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+
+    @keyframes svgLineDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes dotPop {
+      0%   { transform: scale(0); opacity: 0; }
+      70%  { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes areaFade {
+      0%   { opacity: 0; }
+      100% { opacity: 0.16; }
+    }
+
+    @keyframes tileIn {
+      0%   { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes rowSlideIn {
+      0%   { opacity: 0; transform: translateX(-8px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes badgePop {
+      0%   { opacity: 0; transform: scale(0.82); }
+      70%  { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Boot sequence orchestration */
+    body.is-booting .topbar {
+      animation: bootDrop 0.46s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    body.is-booting .brand-mark {
+      animation: markPop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s backwards;
+    }
+
+    body.is-booting .hero-card {
+      animation: cardStamp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+    }
+
+    body.is-booting .hero-stripe {
+      transform-origin: left center;
+      animation: stripeSweep 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
+    }
+
+    body.is-booting .score-num {
+      animation: badgePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards;
+    }
+
+    body.is-booting .px-block {
+      animation: pxBlockStep 0.08s steps(1, start) both;
+      animation-delay: calc(0.18s + var(--bi, 0) * 0.08s);
+    }
+
+    body.is-booting .stat-card {
+      animation: cardStamp 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.is-booting .stat-card:nth-child(1) { animation-delay: 0.20s; }
+    body.is-booting .stat-card:nth-child(2) { animation-delay: 0.27s; }
+    body.is-booting .stat-card:nth-child(3) { animation-delay: 0.34s; }
+    body.is-booting .stat-card:nth-child(4) { animation-delay: 0.41s; }
+
+    body.is-booting .px-mini-cell.on {
+      animation: miniCellPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+      animation-delay: calc(0.42s + var(--ci, 0) * 0.032s);
+    }
+
+    body.is-booting .stat-pip {
+      animation: pipPing 0.7s ease-out 0.65s 1;
+    }
+
+    body.is-booting .takeaway {
+      animation: cardStamp 0.46s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.is-booting .takeaway:nth-child(1) { animation-delay: 0.42s; }
+    body.is-booting .takeaway:nth-child(2) { animation-delay: 0.49s; }
+    body.is-booting .takeaway:nth-child(3) { animation-delay: 0.56s; }
+
+    body.is-booting .details-bar {
+      animation: bootDrop 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.54s backwards;
+    }
+
+    body.is-booting .acc {
+      animation: cardStamp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    body.is-booting .acc:nth-child(1) { animation-delay: 0.58s; }
+    body.is-booting .acc:nth-child(2) { animation-delay: 0.64s; }
+    body.is-booting .acc:nth-child(3) { animation-delay: 0.70s; }
+    body.is-booting .acc:nth-child(4) { animation-delay: 0.76s; }
+    body.is-booting .acc:nth-child(5) { animation-delay: 0.82s; }
+
+    /* Live ambient touches */
+    .px-badge-dot {
+      animation: ledPulse 2.1s ease-in-out infinite;
+    }
+
+    .pixel-battery-shell {
+      position: relative;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .pixel-battery-shell::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 24%;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.65), rgba(255,255,255,0));
+      transform: translateX(-140%) skewX(-18deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body:not(.is-booting) .pixel-battery-shell::after {
+      animation: batteryShimmer 5.6s ease-in-out 0.9s infinite;
+    }
+
+    /* Interactive hover lifts (tactile brutalist-mechanical feel) */
+    .stat-card,
+    .takeaway,
+    .acc,
+    .energy-chip,
+    .spec-item {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.15s ease;
+    }
+
+    .stat-card:hover,
+    .takeaway:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--border);
+    }
+
+    .acc:not(.open):hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--border);
+    }
+
+    .acc.open {
+      box-shadow: 5px 5px 0 var(--border);
+      border-color: var(--ink);
+    }
+
+    .energy-chip:hover,
+    .spec-item:hover {
+      transform: translate(-1.5px, -1.5px);
+      box-shadow: 3px 3px 0 var(--border-soft);
+      border-color: var(--ink);
+    }
+
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%);
+      transform: translateX(-100%);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .btn-primary:hover::after {
+      transform: translateX(100%);
+    }
+
+    /* Accordion internal choreographed reveals */
+    .acc.open .tank-fill {
+      transform-origin: left center;
+      animation: barFillX 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.14s backwards;
+    }
+
+    .acc.open .energy-chip {
+      animation: tileIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .acc.open .energy-chip:nth-child(1) { animation-delay: 0.14s; }
+    .acc.open .energy-chip:nth-child(2) { animation-delay: 0.21s; }
+    .acc.open .energy-chip:nth-child(3) { animation-delay: 0.28s; }
+
+    .acc.open .spec-item {
+      animation: tileIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .acc.open .spec-item:nth-child(1)  { animation-delay: 0.06s; }
+    .acc.open .spec-item:nth-child(2)  { animation-delay: 0.095s; }
+    .acc.open .spec-item:nth-child(3)  { animation-delay: 0.13s; }
+    .acc.open .spec-item:nth-child(4)  { animation-delay: 0.165s; }
+    .acc.open .spec-item:nth-child(5)  { animation-delay: 0.20s; }
+    .acc.open .spec-item:nth-child(6)  { animation-delay: 0.235s; }
+    .acc.open .spec-item:nth-child(7)  { animation-delay: 0.27s; }
+    .acc.open .spec-item:nth-child(8)  { animation-delay: 0.305s; }
+    .acc.open .spec-item:nth-child(9)  { animation-delay: 0.34s; }
+    .acc.open .spec-item:nth-child(10) { animation-delay: 0.375s; }
+
+    .acc.open .chart-panel {
+      animation: tileIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .acc.open .charts-two .chart-panel:nth-child(1) { animation-delay: 0.10s; }
+    .acc.open .charts-two .chart-panel:nth-child(2) { animation-delay: 0.18s; }
+
+    /* SVG Chart entrance animations */
+    .chart-line-draw {
+      animation: svgLineDraw 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    .chart-area-fade {
+      animation: areaFade 0.65s ease 0.25s backwards;
+    }
+
+    .chart-bar-grow {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: barRise 0.54s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .chart-dot-pop {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: dotPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    .table-animate tbody tr:nth-child(-n+18) {
+      animation: rowSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .table-animate tbody tr:nth-child(1)  { animation-delay: 0.02s; }
+    .table-animate tbody tr:nth-child(2)  { animation-delay: 0.04s; }
+    .table-animate tbody tr:nth-child(3)  { animation-delay: 0.06s; }
+    .table-animate tbody tr:nth-child(4)  { animation-delay: 0.08s; }
+    .table-animate tbody tr:nth-child(5)  { animation-delay: 0.10s; }
+    .table-animate tbody tr:nth-child(6)  { animation-delay: 0.12s; }
+    .table-animate tbody tr:nth-child(7)  { animation-delay: 0.14s; }
+    .table-animate tbody tr:nth-child(8)  { animation-delay: 0.16s; }
+    .table-animate tbody tr:nth-child(9)  { animation-delay: 0.18s; }
+    .table-animate tbody tr:nth-child(10) { animation-delay: 0.20s; }
+    .table-animate tbody tr:nth-child(11) { animation-delay: 0.22s; }
+    .table-animate tbody tr:nth-child(12) { animation-delay: 0.24s; }
+    .table-animate tbody tr:nth-child(n+13) { animation-delay: 0.26s; }
+
+    /* Respect reduced-motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+      .chart-line-draw { stroke-dashoffset: 0 !important; }
+      .pixel-battery-shell::after { display: none !important; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .actions, .sample-bar, .details-bar, .drop-overlay, .table-controls, .tabs, .boot-scanline { display: none !important; }
+      .acc-collapse { display: block !important; grid-template-rows: 1fr !important; }
+      .acc-collapse-inner { opacity: 1 !important; transform: none !important; visibility: visible !important; overflow: visible !important; }
+      .pixel-battery-shell::after { display: none !important; }
+      .chart-line-draw { stroke-dashoffset: 0 !important; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .acc, .hero-card, .stat-card, .takeaway { box-shadow: none !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box">
+      <svg width="48" height="48" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="4" width="11" height="8" fill="#ffffff" stroke="#151926" stroke-width="1.2"/>
+        <rect x="13" y="6" width="2" height="4" fill="#151926"/>
+        <rect x="4" y="6" width="2" height="4" fill="#10c793"/>
+        <rect x="7" y="6" width="2" height="4" fill="#10c793"/>
+      </svg>
+      <h3>Drop battery-report.html here</h3>
+      <div style="font-size: 12px; color: var(--ink-muted);">Processed locally in your browser — nothing is uploaded.</div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="boot-scanline" id="bootScanline" aria-hidden="true"></div>
+  <input type="file" id="fileInput" accept=".html,.htm" hidden />
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="1" y="4" width="12" height="8" fill="#e4fbf3"/>
+            <rect x="1" y="4" width="12" height="1.5" fill="#151926"/>
+            <rect x="1" y="10.5" width="12" height="1.5" fill="#151926"/>
+            <rect x="1" y="4" width="1.5" height="8" fill="#151926"/>
+            <rect x="11.5" y="4" width="1.5" height="8" fill="#151926"/>
+            <rect x="13" y="6" width="2" height="4" fill="#151926"/>
+            <rect x="3.5" y="6.2" width="2" height="3.6" fill="#05a87a"/>
+            <rect x="6.2" y="6.2" width="2" height="3.6" fill="#05a87a"/>
+            <rect x="8.9" y="6.2" width="2" height="3.6" fill="#2563eb"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="pageTitle">Battery Health</h1>
+          <div class="brand-meta" id="deviceSub">
+            <span>Windows Power Report</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <select class="btn" id="batterySelect" style="display:none;" aria-label="Select battery"></select>
+        <button class="btn btn-primary" id="uploadBtn" type="button">Load HTML</button>
+        <a class="btn" id="rawReportLink" href="data/battery-report.html" target="_blank" rel="noopener" style="display:none;">Raw Report</a>
+        <button class="btn" id="printBtn" type="button" style="display:none;">Print / PDF</button>
+      </div>
+    </header>
+
+    <div class="sample-bar" id="sampleBanner">
+      <div><span class="sample-tag">Sample</span>Previewing example laptop data. Run <strong>BatteryHealth.bat</strong> to view your own PC.</div>
+      <button class="btn" id="exitSampleBtn" type="button" style="padding: 5px 10px; font-size: 11px;">Close Preview</button>
+    </div>
+
+    <main id="emptyState" class="empty-card" style="display:none;">
+      <svg width="56" height="40" viewBox="0 0 22 14" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="18" height="12" fill="#f4f6fb"/>
+        <rect x="1" y="1" width="18" height="2" fill="#151926"/>
+        <rect x="1" y="11" width="18" height="2" fill="#151926"/>
+        <rect x="1" y="1" width="2" height="12" fill="#151926"/>
+        <rect x="17" y="1" width="2" height="12" fill="#151926"/>
+        <rect x="19" y="4" width="2" height="6" fill="#151926"/>
+        <rect x="4" y="4" width="3" height="6" fill="#2563eb"/>
+        <rect x="8" y="4" width="3" height="6" fill="#10c793"/>
+        <rect x="12" y="4" width="3" height="6" fill="#d7deeb"/>
+      </svg>
+      <h2 id="emptyTitle">No Battery Report Yet</h2>
+      <p id="emptyDesc">
+        Double-click <strong>BatteryHealth.bat</strong> to generate your live report silently in the background, or drop any saved <strong>battery-report.html</strong> file here.
+      </p>
+      <div id="errorBox" class="error-box" style="display:none;"></div>
+      <div class="empty-actions">
+        <button class="btn btn-primary" id="emptyUploadBtn" type="button">Choose Report File</button>
+        <button class="btn" id="sampleBtn" type="button">Preview Sample</button>
+      </div>
+    </main>
+
+    <main id="dashboard" style="display:none;">
+      <!-- Layman-first Hero -->
+      <section class="hero-card">
+        <div class="hero-stripe" id="heroStripe"></div>
+        <div class="hero-top">
+          <div class="hero-copy">
+            <div class="hero-kicker">
+              <span id="healthBadge" class="px-badge badge-emerald"><span class="px-badge-dot"></span><span>HEALTHY</span></span>
+              <span id="heroDateTag"></span>
+            </div>
+            <h2 class="hero-verdict" id="heroVerdict">—</h2>
+            <p class="hero-sub" id="heroSub">—</p>
+          </div>
+          <div class="hero-score">
+            <div class="score-num mono" id="heroScore">--%</div>
+            <div class="score-unit">Original Capacity Left</div>
+          </div>
+        </div>
+
+        <div class="pixel-battery-row" aria-label="Pixelated battery health bar">
+          <div class="pixel-battery-shell" id="pixelBatteryBar"></div>
+          <div class="pixel-battery-cap"></div>
+        </div>
+        <div class="meter-caption">
+          <span id="meterLeftText">—</span>
+          <span class="meter-legend">
+            <span><span class="meter-swatch" id="legendActiveSwatch" style="background: var(--emerald-bright);"></span>Working capacity</span>
+            <span><span class="meter-swatch" style="background: #e1e6f0;"></span>Worn out</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- 4 Clean At-a-Glance Widgets -->
+      <section class="stats-grid" id="simpleStatsGrid"></section>
+
+      <!-- Plain-English Quick Takeaways -->
+      <section class="takeaways-grid" id="takeawaysGrid"></section>
+
+      <!-- Collapsible Deep-Dive Area -->
+      <div class="details-bar">
+        <div class="details-heading">Explore More Details (Click Any Section)</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button class="btn btn-ghost" id="expandAllBtn" type="button" style="padding: 5px 11px; font-size: 11px;">Expand All</button>
+          <button class="btn btn-ghost" id="collapseAllBtn" type="button" style="padding: 5px 11px; font-size: 11px;">Collapse All</button>
+        </div>
+      </div>
+
+      <section class="accordion-stack" id="accordionStack">
+        <!-- 1. Capacity & Energy Tank -->
+        <div class="acc" data-acc="capacity">
+          <button class="acc-trigger" type="button" aria-expanded="false">
+            <div class="acc-left">
+              <div class="acc-square">+</div>
+              <div>
+                <div class="acc-title">Capacity &amp; Energy Tank</div>
+                <div class="acc-desc">Compare your battery's brand-new size vs. what it holds today</div>
+              </div>
+            </div>
+            <div class="acc-right">
+              <span class="px-badge badge-neutral" id="pillCapacity">—</span>
+              <span class="acc-hint">OPEN</span>
+            </div>
+          </button>
+          <div class="acc-collapse" aria-hidden="true"><div class="acc-collapse-inner"><div class="acc-body">
+            <div class="plain-note">
+              <strong>Plain English</strong>Think of watt-hours (Wh) as the size of a fuel tank. When your laptop was brand new, it had a <em>Design Capacity</em>. Over time that tank shrinks slightly to today's <em>Full Charge Capacity</em>.
+            </div>
+            <div class="tank-grid" id="tankGrid"></div>
+            <div class="energy-chips" id="energyChips"></div>
+          </div>
+          </div></div>
+        </div>
+
+        <!-- 2. Battery Health Over Time -->
+        <div class="acc" data-acc="trend">
+          <button class="acc-trigger" type="button" aria-expanded="false">
+            <div class="acc-left">
+              <div class="acc-square">+</div>
+              <div>
+                <div class="acc-title">Health Trend Over Time</div>
+                <div class="acc-desc">See whether your battery is aging gently or dropping fast</div>
+              </div>
+            </div>
+            <div class="acc-right">
+              <span class="px-badge badge-emerald" id="pillTrend">—</span>
+              <span class="acc-hint">OPEN</span>
+            </div>
+          </button>
+          <div class="acc-collapse" aria-hidden="true"><div class="acc-collapse-inner"><div class="acc-body">
+            <div class="chart-top">
+              <div style="font-size: 12px; color: var(--ink-2);" id="capChartSub">
+                Higher is better. The dashed line shows the original spec (or 80%, where replacement becomes worth considering).
+              </div>
+              <div class="seg" id="capModeSeg">
+                <button type="button" data-mode="pct" class="active">Health %</button>
+                <button type="button" data-mode="mwh">mWh</button>
+              </div>
+            </div>
+            <div class="chart-box" id="capChart" style="height: 250px;"></div>
+            <div class="chart-legend" id="capLegend"></div>
+          </div>
+          </div></div>
+        </div>
+
+        <!-- 3. Runtime, Usage & Power Drain Charts -->
+        <div class="acc" data-acc="charts">
+          <button class="acc-trigger" type="button" aria-expanded="false">
+            <div class="acc-left">
+              <div class="acc-square">+</div>
+              <div>
+                <div class="acc-title">Usage, Runtime &amp; Drain Charts</div>
+                <div class="acc-desc">How long it lasts, plugged-in vs. unplugged time, and power draw</div>
+              </div>
+            </div>
+            <div class="acc-right">
+              <span class="px-badge badge-cobalt" id="pillCharts">—</span>
+              <span class="acc-hint">OPEN</span>
+            </div>
+          </button>
+          <div class="acc-collapse" aria-hidden="true"><div class="acc-collapse-inner"><div class="acc-body">
+            <div class="chart-panel full">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 class="chart-panel-title">Estimated Hours on One Full Charge</h3>
+                  <div class="chart-panel-sub">Real observed runtime compared against how long it would last if brand new</div>
+                </div>
+                <span id="osInstallBadge" class="px-badge badge-cobalt" style="display:none;"></span>
+              </div>
+              <div class="chart-box" id="lifeChart"></div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-box" style="background: var(--cobalt);"></span>Current full charge</span>
+                <span class="legend-item" style="color: var(--ink-muted);"><span class="legend-dash"></span>If brand new</span>
+              </div>
+            </div>
+
+            <div class="charts-two">
+              <div class="chart-panel">
+                <h3 class="chart-panel-title">Plugged In vs. On Battery</h3>
+                <div class="chart-panel-sub">Hours spent running on charger vs. battery across recent periods</div>
+                <div class="chart-box" id="usageChart"></div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-box" style="background: var(--emerald-bright);"></span>Battery active</span>
+                  <span class="legend-item"><span class="legend-box" style="background: #99e6cf;"></span>Battery sleep</span>
+                  <span class="legend-item"><span class="legend-box" style="background: var(--cobalt);"></span>Charger active</span>
+                  <span class="legend-item"><span class="legend-box" style="background: var(--violet);"></span>Charger sleep</span>
+                </div>
+              </div>
+
+              <div class="chart-panel">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
+                  <div>
+                    <h3 class="chart-panel-title">Power Drain Rate (Watts)</h3>
+                    <div class="chart-panel-sub">Lower watts = lighter usage and longer battery life</div>
+                  </div>
+                  <span id="avgWattsBadge" class="px-badge badge-amber" style="display:none;"></span>
+                </div>
+                <div class="chart-box" id="drainChart"></div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-box" style="background: var(--amber-bright);"></span>While using laptop</span>
+                  <span class="legend-item"><span class="legend-box" style="background: var(--violet);"></span>While sleeping</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div></div>
+        </div>
+
+        <!-- 4. Laptop & Battery Specs -->
+        <div class="acc" data-acc="specs">
+          <button class="acc-trigger" type="button" aria-expanded="false">
+            <div class="acc-left">
+              <div class="acc-square">+</div>
+              <div>
+                <div class="acc-title">Laptop &amp; Battery Specs</div>
+                <div class="acc-desc">Hardware model, chemistry, manufacturer, serial number, and OS info</div>
+              </div>
+            </div>
+            <div class="acc-right">
+              <span class="px-badge badge-violet" id="pillSpecs">—</span>
+              <span class="acc-hint">OPEN</span>
+            </div>
+          </button>
+          <div class="acc-collapse" aria-hidden="true"><div class="acc-collapse-inner"><div class="acc-body">
+            <div class="spec-grid" id="specGrid"></div>
+          </div>
+          </div></div>
+        </div>
+
+        <!-- 5. Detailed History Tables -->
+        <div class="acc" data-acc="logs">
+          <button class="acc-trigger" type="button" aria-expanded="false">
+            <div class="acc-left">
+              <div class="acc-square">+</div>
+              <div>
+                <div class="acc-title">Detailed History Logs</div>
+                <div class="acc-desc">Searchable tables of every battery session, charge event, and past period</div>
+              </div>
+            </div>
+            <div class="acc-right">
+              <span class="px-badge badge-neutral" id="pillLogs">—</span>
+              <span class="acc-hint">OPEN</span>
+            </div>
+          </button>
+          <div class="acc-collapse" aria-hidden="true"><div class="acc-collapse-inner"><div class="acc-body">
+            <div class="tabs" id="dataTabs">
+              <button type="button" class="tab-btn active" data-tab="batteryUsage">Battery Sessions <span class="tab-count" id="cntBatteryUsage">0</span></button>
+              <button type="button" class="tab-btn" data-tab="recentUsage">Charge Events <span class="tab-count" id="cntRecentUsage">0</span></button>
+              <button type="button" class="tab-btn" data-tab="capacityHistory">Capacity Log <span class="tab-count" id="cntCapacityHistory">0</span></button>
+              <button type="button" class="tab-btn" data-tab="usageHistory">Time Plugged In <span class="tab-count" id="cntUsageHistory">0</span></button>
+              <button type="button" class="tab-btn" data-tab="lifeEstimates">Runtime History <span class="tab-count" id="cntLifeEstimates">0</span></button>
+            </div>
+
+            <div class="table-controls">
+              <div class="filter-pills" id="tableFilters"></div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <input type="text" class="search-input" id="tableSearch" placeholder="Search rows..." />
+                <select class="btn btn-ghost" id="rowLimit" aria-label="Rows to show" style="padding: 6px 10px;">
+                  <option value="25">25 rows</option>
+                  <option value="100">100 rows</option>
+                  <option value="0">All rows</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap" id="tableContainer"></div>
+          </div>
+          </div></div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Processed locally from Windows powercfg /batteryreport. Nothing leaves your PC.</span>
+        <span id="footerUpdated" class="mono"></span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Generated silently by BatteryHealth.bat -> scripts/generate-report.ps1 -->
+  <script src="data/battery-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const state = {
+        report: null,
+        selectedBattery: 0,
+        capMode: 'pct',
+        activeTab: 'batteryUsage',
+        recentFilter: 'all',
+        search: '',
+        rowLimit: 25,
+        isSample: false,
+        sourceLabel: ''
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function cleanText(nodeOrStr) {
+        const s = typeof nodeOrStr === 'string'
+          ? nodeOrStr
+          : (nodeOrStr ? nodeOrStr.textContent : '');
+        return s.replace(/[\u00a0\s]+/g, ' ').trim();
+      }
+
+      function parseMWh(str) {
+        if (!str) return null;
+        const s = String(str).replace(/[\u00a0]/g, ' ').trim();
+        if (!s || s === '-') return null;
+        const m = s.match(/(-?[\d,.\s]+)\s*mWh/i) || s.match(/(-?[\d,.\s]+)/);
+        if (!m) return null;
+        let numStr = m[1].replace(/\s+/g, '');
+        if (/^-?\d{1,3}(\.\d{3})+$/.test(numStr)) {
+          numStr = numStr.replace(/\./g, '');
+        } else {
+          numStr = numStr.replace(/,/g, '');
+        }
+        const n = parseFloat(numStr);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function parsePercent(str) {
+        if (!str) return null;
+        const s = String(str).replace(/[\u00a0]/g, ' ').trim();
+        if (!s || s === '-') return null;
+        const m = s.match(/(-?\d+(?:[.,]\d+)?)\s*%/);
+        if (!m) return null;
+        const n = parseFloat(m[1].replace(',', '.'));
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function parseIntSafe(str) {
+        if (!str) return null;
+        const s = String(str).replace(/[\u00a0,\s]/g, '').trim();
+        if (!s || s === '-') return null;
+        const m = s.match(/^\d+$/);
+        return m ? parseInt(m[0], 10) : null;
+      }
+
+      function parseDurationSec(str) {
+        if (!str) return null;
+        const s = String(str).replace(/[\u00a0]/g, ' ').trim();
+        if (!s || s === '-') return null;
+        const m = s.match(/(\d+):(\d{2}):(\d{2})/);
+        if (!m) return null;
+        return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+      }
+
+      function fmtNum(n, digits = 0) {
+        if (n === null || n === undefined || !Number.isFinite(n)) return '—';
+        return n.toLocaleString('en-US', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      function fmtWh(mWh) {
+        if (!Number.isFinite(mWh)) return '—';
+        return (mWh / 1000).toFixed(1) + ' Wh';
+      }
+
+      function fmtDur(sec) {
+        if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return '—';
+        const total = Math.round(sec);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h === 0 && m === 0) return s + 's';
+        if (h === 0) return m + 'm';
+        if (m === 0) return h + 'h';
+        return h + 'h ' + m + 'm';
+      }
+
+      function fmtDurExact(sec) {
+        if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return '—';
+        const total = Math.round(sec);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h === 0 && m === 0) return s + 's';
+        if (h === 0) return m + 'm ' + s + 's';
+        return h + 'h ' + String(m).padStart(2, '0') + 'm';
+      }
+
+      function fmtPeriodShort(period) {
+        if (!period) return '';
+        const s = String(period).trim();
+        if (/since os install/i.test(s)) return 'OS';
+        const parts = s.split(/\s+-\s+/);
+        const target = parts.length === 2 ? parts[1] : parts[0];
+        const m = target.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return m[2] + '/' + m[3];
+        return s.slice(0, 8);
+      }
+
+      function parsePeriodDate(period) {
+        if (!period) return null;
+        const parts = String(period).split(/\s+-\s+/);
+        const target = parts.length === 2 ? parts[1] : parts[0];
+        const m = target.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return null;
+        const d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      function getSectionTables(doc, headingNeedle) {
+        const needle = headingNeedle.toLowerCase();
+        const headings = Array.from(doc.querySelectorAll('h2, h3'));
+        const start = headings.find((h) => cleanText(h).toLowerCase().includes(needle));
+        if (!start) return [];
+        const tables = [];
+        let node = start.nextElementSibling;
+        while (node && !/^H[12]$/.test(node.tagName)) {
+          if (node.tagName === 'TABLE') tables.push(node);
+          node = node.nextElementSibling;
+        }
+        return tables;
+      }
+
+      function nonBreakCells(row) {
+        return Array.from(row.querySelectorAll('td, th')).filter(
+          (c) => !c.classList.contains('colBreak')
+        );
+      }
+
+      function extractDateTime(cell, lastDateRef) {
+        if (!cell) return { date: lastDateRef.value || '', time: '', full: '' };
+        const dSpan = cell.querySelector('.date');
+        const tSpan = cell.querySelector('.time');
+        let d = dSpan ? cleanText(dSpan) : '';
+        let t = tSpan ? cleanText(tSpan) : '';
+        if (d) lastDateRef.value = d;
+        else if (dSpan && lastDateRef.value) d = lastDateRef.value;
+
+        if (!dSpan && !tSpan) {
+          const raw = cleanText(cell);
+          const dm = raw.match(/(\d{4}-\d{2}-\d{2})/);
+          const tm = raw.match(/(\d{1,2}:\d{2}:\d{2})/);
+          if (dm) { d = dm[1]; lastDateRef.value = d; }
+          if (tm) t = tm[1];
+          return { date: d || raw, time: t, full: [d || raw, t].filter(Boolean).join(' ').trim() };
+        }
+        return { date: d, time: t, full: [d, t].filter(Boolean).join(' ').trim() };
+      }
+
+      function parseBatteryReport(rawHtml) {
+        const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+
+        // Metadata
+        const meta = {};
+        const firstTable = doc.querySelector('table');
+        if (firstTable) {
+          firstTable.querySelectorAll('tr').forEach((tr) => {
+            const cells = Array.from(tr.querySelectorAll('td'));
+            if (cells.length >= 2) {
+              const key = cleanText(cells[0]).toUpperCase();
+              const val = cleanText(cells[1]);
+              if (key) meta[key] = val;
+            }
+          });
+        }
+
+        // Installed batteries
+        const batteries = [];
+        const batTables = getSectionTables(doc, 'installed batteries');
+        if (batTables.length > 0) {
+          const tbl = batTables[0];
+          const rows = Array.from(tbl.querySelectorAll('tr'));
+          let maxCols = 0;
+          const theadRow = tbl.querySelector('thead tr');
+          if (theadRow) {
+            maxCols = Math.max(0, nonBreakCells(theadRow).length - 1);
+          }
+
+          const fieldMap = {};
+          rows.forEach((tr) => {
+            if (tr.closest('thead')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 2) return;
+            const label = cleanText(tds[0]).toUpperCase();
+            if (!label) return;
+            maxCols = Math.max(maxCols, tds.length - 1);
+            fieldMap[label] = tds.slice(1).map((td) => cleanText(td));
+          });
+
+          for (let i = 0; i < maxCols; i++) {
+            const get = (k) => (fieldMap[k] && fieldMap[k][i]) ? fieldMap[k][i] : '';
+            const designCap = parseMWh(get('DESIGN CAPACITY'));
+            const fullCap = parseMWh(get('FULL CHARGE CAPACITY'));
+            const cycleCount = parseIntSafe(get('CYCLE COUNT'));
+            const healthPct = (designCap && fullCap) ? (fullCap / designCap) * 100 : null;
+            batteries.push({
+              index: i,
+              label: 'Battery ' + (i + 1),
+              name: get('NAME') || ('Battery ' + (i + 1)),
+              manufacturer: get('MANUFACTURER') || 'Unknown',
+              serial: get('SERIAL NUMBER') || '—',
+              chemistry: get('CHEMISTRY') || '—',
+              designCapacity: designCap,
+              fullChargeCapacity: fullCap,
+              cycleCount,
+              healthPct,
+              wearPct: healthPct !== null ? Math.max(0, 100 - healthPct) : null
+            });
+          }
+        }
+
+        // Recent usage
+        const recentUsage = [];
+        const recentTables = getSectionTables(doc, 'recent usage');
+        if (recentTables.length > 0) {
+          const lastDate = { value: '' };
+          recentTables[0].querySelectorAll('tr').forEach((tr) => {
+            if (tr.closest('thead') || tr.querySelector('.noncontigbreak')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 3) return;
+            const dtCell = tr.querySelector('td.dateTime') || tds[0];
+            const stateCell = tr.querySelector('td.state') || tds[1];
+            const acdcCell = tr.querySelector('td.acdc') || tds[2];
+            const pctCell = tr.querySelector('td.percent') || tds[3];
+            const mwCell = tr.querySelector('td.mw') || tds[4];
+            const dt = extractDateTime(dtCell, lastDate);
+            const stateVal = cleanText(stateCell);
+            if (!dt.full && !stateVal) return;
+            recentUsage.push({
+              date: dt.date,
+              time: dt.time,
+              startTime: dt.full,
+              state: stateVal,
+              source: cleanText(acdcCell) || '—',
+              pct: pctCell ? parsePercent(cleanText(pctCell)) : null,
+              pctText: pctCell ? cleanText(pctCell) : '—',
+              mWh: mwCell ? parseMWh(cleanText(mwCell)) : null
+            });
+          });
+        }
+
+        // Battery usage sessions
+        const batteryUsage = [];
+        const batUsageTables = getSectionTables(doc, 'battery usage');
+        if (batUsageTables.length > 0) {
+          const lastDate = { value: '' };
+          batUsageTables[0].querySelectorAll('tr').forEach((tr) => {
+            if (tr.closest('thead') || tr.querySelector('.noncontigbreak')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 4) return;
+            const dtCell = tr.querySelector('td.dateTime') || tds[0];
+            const stateCell = tr.querySelector('td.state') || tds[1];
+            const hmsCell = tr.querySelector('td.hms') || tds[2];
+            const pctCell = tr.querySelector('td.percent') || tds[3];
+            const mwCell = tr.querySelector('td.mw') || tds[4];
+            const dt = extractDateTime(dtCell, lastDate);
+            const durationSec = hmsCell ? parseDurationSec(cleanText(hmsCell)) : null;
+            const drainPct = pctCell ? parsePercent(cleanText(pctCell)) : null;
+            const drainMWh = mwCell ? parseMWh(cleanText(mwCell)) : null;
+            let watts = null;
+            let pctPerHour = null;
+            if (durationSec && durationSec >= 60) {
+              const hrs = durationSec / 3600;
+              if (drainMWh !== null && drainMWh >= 0) watts = (drainMWh / 1000) / hrs;
+              if (drainPct !== null && drainPct >= 0) pctPerHour = drainPct / hrs;
+            }
+            batteryUsage.push({
+              startTime: dt.full,
+              date: dt.date,
+              time: dt.time,
+              state: cleanText(stateCell),
+              durationText: hmsCell ? cleanText(hmsCell) : '—',
+              durationSec,
+              drainPct,
+              drainMWh,
+              watts,
+              pctPerHour
+            });
+          });
+        }
+
+        // Usage history
+        const usageHistory = [];
+        const uhTables = getSectionTables(doc, 'usage history');
+        if (uhTables.length > 0) {
+          uhTables[0].querySelectorAll('tr').forEach((tr) => {
+            if (tr.closest('thead')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 5) return;
+            const period = cleanText(tds[0]);
+            if (!period) return;
+            const batActiveSec = parseDurationSec(cleanText(tds[1])) || 0;
+            const batStandbySec = parseDurationSec(cleanText(tds[2])) || 0;
+            const acActiveSec = parseDurationSec(cleanText(tds[3])) || 0;
+            const acStandbySec = parseDurationSec(cleanText(tds[4])) || 0;
+            usageHistory.push({
+              period,
+              batActiveSec,
+              batStandbySec,
+              acActiveSec,
+              acStandbySec,
+              totalSec: batActiveSec + batStandbySec + acActiveSec + acStandbySec
+            });
+          });
+        }
+
+        // Capacity history
+        const capacityHistory = [];
+        const capTables = getSectionTables(doc, 'battery capacity history');
+        if (capTables.length > 0) {
+          capTables[0].querySelectorAll('tr').forEach((tr) => {
+            if (tr.closest('thead')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 3) return;
+            const period = cleanText(tds[0]);
+            const fullCap = parseMWh(cleanText(tds[1]));
+            const designCap = parseMWh(cleanText(tds[2]));
+            if (!period || (!fullCap && !designCap)) return;
+            const healthPct = (fullCap && designCap) ? (fullCap / designCap) * 100 : null;
+            capacityHistory.push({
+              period,
+              date: parsePeriodDate(period),
+              fullCap,
+              designCap,
+              healthPct
+            });
+          });
+        }
+
+        // Life estimates
+        const lifeEstimates = [];
+        let osInstallEstimate = null;
+        const lifeTables = getSectionTables(doc, 'battery life estimates');
+        lifeTables.forEach((tbl) => {
+          tbl.querySelectorAll('tr').forEach((tr) => {
+            if (tr.closest('thead')) return;
+            const tds = nonBreakCells(tr);
+            if (tds.length < 3) return;
+            const period = cleanText(tds[0]);
+            if (!period) return;
+            const fullActiveSec = parseDurationSec(cleanText(tds[1]));
+            const fullStandbyText = cleanText(tds[2]);
+            const fullStandbySec = parseDurationSec(fullStandbyText);
+            const designActiveSec = tds[3] ? parseDurationSec(cleanText(tds[3])) : null;
+            const designStandbyText = tds[4] ? cleanText(tds[4]) : '';
+            const designStandbySec = parseDurationSec(designStandbyText);
+            if (fullActiveSec === null && designActiveSec === null && fullStandbySec === null && designStandbySec === null) return;
+            const entry = {
+              period,
+              isSummary: /since os install/i.test(period),
+              fullActiveSec,
+              fullStandbySec,
+              fullStandbyNote: fullStandbyText,
+              designActiveSec,
+              designStandbySec,
+              designStandbyNote: designStandbyText
+            };
+            if (entry.isSummary) osInstallEstimate = entry;
+            else lifeEstimates.push(entry);
+          });
+        });
+
+        if (batteries.length === 0 && capacityHistory.length > 0) {
+          const last = capacityHistory[capacityHistory.length - 1];
+          batteries.push({
+            index: 0,
+            label: 'Battery 1',
+            name: 'System Battery',
+            manufacturer: 'Unknown',
+            serial: '—',
+            chemistry: '—',
+            designCapacity: last.designCap,
+            fullChargeCapacity: last.fullCap,
+            cycleCount: null,
+            healthPct: last.healthPct,
+            wearPct: last.healthPct !== null ? Math.max(0, 100 - last.healthPct) : null
+          });
+        }
+
+        return {
+          meta,
+          batteries,
+          recentUsage,
+          batteryUsage,
+          usageHistory,
+          capacityHistory,
+          lifeEstimates,
+          osInstallEstimate
+        };
+      }
+
+      function healthMeta(pct) {
+        if (pct === null || !Number.isFinite(pct)) {
+          return {
+            tag: 'UNKNOWN',
+            blockCls: 'cobalt',
+            badgeCls: 'badge-neutral',
+            color: 'var(--ink-muted)',
+            headline: 'Battery health could not be measured.',
+            sub: 'Windows did not provide both full-charge and factory capacity figures for this battery.',
+            replaceTitle: 'Not sure yet',
+            replaceCls: '',
+            replaceBody: 'Try running the report again after charging and unplugging your laptop once.'
+          };
+        }
+        if (pct >= 90) {
+          return {
+            tag: 'GREAT SHAPE',
+            blockCls: 'emerald',
+            badgeCls: 'badge-emerald',
+            color: 'var(--emerald)',
+            headline: 'Your battery is in great shape.',
+            sub: `It still holds ${pct.toFixed(0)}% of its brand-new capacity — like a phone or laptop that feels nearly fresh.`,
+            replaceTitle: 'No need',
+            replaceCls: 'good',
+            replaceBody: 'Plenty of life left. Keep it away from heavy heat and enjoy normal daily use.'
+          };
+        }
+        if (pct >= 80) {
+          return {
+            tag: 'GOOD',
+            blockCls: 'cobalt',
+            badgeCls: 'badge-cobalt',
+            color: 'var(--cobalt)',
+            headline: 'Your battery is healthy for everyday use.',
+            sub: `It holds ${pct.toFixed(0)}% of what it did when brand new. Mild wear like this is completely normal.`,
+            replaceTitle: 'Not yet',
+            replaceCls: 'good',
+            replaceBody: 'No replacement needed right now. Most people only swap a battery below 70–75%.'
+          };
+        }
+        if (pct >= 70) {
+          return {
+            tag: 'GETTING WORN',
+            blockCls: 'amber',
+            badgeCls: 'badge-amber',
+            color: 'var(--amber)',
+            headline: 'Your battery is showing noticeable wear.',
+            sub: `It holds ${pct.toFixed(0)}% of its original charge, so you may reach for your charger more often than before.`,
+            replaceTitle: 'Plan ahead',
+            replaceCls: 'warn',
+            replaceBody: 'Still usable, especially near a wall outlet. Consider a replacement if unplugged time feels too short.'
+          };
+        }
+        return {
+          tag: 'REPLACE SOON',
+          blockCls: 'coral',
+          badgeCls: 'badge-coral',
+          color: 'var(--coral)',
+          headline: 'Your battery is heavily worn out.',
+          sub: `It only holds ${pct.toFixed(0)}% of what it held brand new — unplugged time is noticeably shorter now.`,
+          replaceTitle: 'Yes, worth swapping',
+          replaceCls: 'bad',
+          replaceBody: 'A fresh battery will restore full unplugged runtime and make the laptop feel new again.'
+        };
+      }
+
+      function computeWearRate(report) {
+        const hist = report.capacityHistory.filter((h) => h.date && h.fullCap && h.designCap);
+        if (hist.length < 2) return null;
+        const first = hist[0];
+        const last = hist[hist.length - 1];
+        const days = (last.date - first.date) / (1000 * 3600 * 24);
+        if (days < 28) return null;
+        const months = days / 30.437;
+        const lostPct = first.healthPct - last.healthPct;
+        return {
+          days: Math.round(days),
+          months: Math.max(1, Math.round(months)),
+          pctPerMonth: lostPct / months,
+          mWhPerMonth: (first.fullCap - last.fullCap) / months,
+          latestPct: last.healthPct
+        };
+      }
+
+      // Animation helpers (GPU-friendly, reduced-motion aware)
+      const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const activeCounters = new WeakMap();
+      let bootCleanupTimer = null;
+
+      function triggerBootSequence() {
+        if (prefersReducedMotion()) return;
+        document.body.classList.remove('is-booting');
+        void document.body.offsetWidth;
+        document.body.classList.add('is-booting');
+        clearTimeout(bootCleanupTimer);
+        bootCleanupTimer = setTimeout(() => {
+          document.body.classList.remove('is-booting');
+        }, 2200);
+      }
+
+      function animateSvgPath(pathEl) {
+        if (!pathEl || typeof pathEl.getTotalLength !== 'function' || prefersReducedMotion()) return;
+        try {
+          const len = pathEl.getTotalLength();
+          if (!Number.isFinite(len) || len <= 0) return;
+          pathEl.style.strokeDasharray = String(len);
+          pathEl.style.strokeDashoffset = String(len);
+          pathEl.classList.add('chart-line-draw');
+        } catch (_) {}
+      }
+
+      function animateCount(node, target, formatter, { duration = 760, delay = 0, easing = 'easeOut' } = {}) {
+        if (!node || !Number.isFinite(target)) return;
+        const prev = activeCounters.get(node);
+        if (prev) cancelAnimationFrame(prev.raf);
+        if (prefersReducedMotion() || target === 0) {
+          node.textContent = formatter(target);
+          return;
+        }
+        node.textContent = formatter(0);
+        const start = performance.now() + delay;
+        const token = { raf: 0 };
+        activeCounters.set(node, token);
+        const step = (now) => {
+          if (activeCounters.get(node) !== token) return;
+          if (now < start) {
+            token.raf = requestAnimationFrame(step);
+            return;
+          }
+          const t = Math.min(1, (now - start) / duration);
+          const eased = easing === 'linear' ? t : (1 - Math.pow(1 - t, 4));
+          node.textContent = formatter(target * eased);
+          if (t < 1) {
+            token.raf = requestAnimationFrame(step);
+          } else {
+            node.textContent = formatter(target);
+          }
+        };
+        token.raf = requestAnimationFrame(step);
+      }
+
+      function buildMiniMeter(filledCount, colorCss) {
+        const clamped = Math.max(0, Math.min(10, Math.round(filledCount)));
+        let html = '<div class="px-mini-meter">';
+        for (let i = 0; i < 10; i++) {
+          html += i < clamped
+            ? `<div class="px-mini-cell on" style="background:${colorCss}; --ci:${i};"></div>`
+            : `<div class="px-mini-cell" style="--ci:${i};"></div>`;
+        }
+        return html + '</div>';
+      }
+
+      // Tooltip helper
+      const tooltipEl = el('tooltip');
+      function showTip(evt, html) {
+        tooltipEl.innerHTML = html;
+        tooltipEl.style.display = 'block';
+        const pad = 12;
+        const rect = tooltipEl.getBoundingClientRect();
+        let x = evt.clientX + 14;
+        let y = evt.clientY - rect.height - 12;
+        if (x + rect.width > window.innerWidth - pad) x = evt.clientX - rect.width - 14;
+        if (y < pad) y = evt.clientY + 18;
+        tooltipEl.style.left = Math.max(pad, x) + 'px';
+        tooltipEl.style.top = Math.max(pad, y) + 'px';
+      }
+      function hideTip() {
+        tooltipEl.style.display = 'none';
+      }
+
+      function svgEl(tag, attrs = {}) {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+        return node;
+      }
+
+      function isAccOpen(key) {
+        const node = document.querySelector(`.acc[data-acc="${key}"]`);
+        return node && node.classList.contains('open');
+      }
+
+      function renderCapacityChart(report, bat) {
+        const container = el('capChart');
+        const legend = el('capLegend');
+        const sub = el('capChartSub');
+        container.innerHTML = '';
+
+        let data = report.capacityHistory.filter((d) => d.fullCap && d.designCap);
+        if (data.length === 0 && bat && bat.fullChargeCapacity && bat.designCapacity) {
+          data = [{ period: 'Current', fullCap: bat.fullChargeCapacity, designCap: bat.designCapacity, healthPct: bat.healthPct }];
+        }
+
+        if (data.length === 0) {
+          container.innerHTML = '<div class="chart-empty">Windows has not recorded capacity history yet.</div>';
+          legend.innerHTML = '';
+          return;
+        }
+
+        const isPct = state.capMode === 'pct';
+        sub.textContent = isPct
+          ? 'Higher is better. Yellow dashed line marks 80%, where wear starts becoming noticeable.'
+          : 'Green line = what your battery holds. Gray dashed line = original brand-new size.';
+
+        legend.innerHTML = isPct
+          ? '<span class="legend-item"><span class="legend-box" style="background: var(--emerald-bright);"></span>Health %</span><span class="legend-item" style="color: var(--amber);"><span class="legend-dash"></span>80% mark</span>'
+          : '<span class="legend-item"><span class="legend-box" style="background: var(--emerald-bright);"></span>Full charge (mWh)</span><span class="legend-item" style="color: var(--ink-muted);"><span class="legend-dash"></span>Brand-new size</span>';
+
+        const W = Math.max(container.clientWidth - 10 || 640, 320);
+        const H = 236;
+        const m = { top: 18, right: 18, bottom: 30, left: 52 };
+        const iw = W - m.left - m.right;
+        const ih = H - m.top - m.bottom;
+
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+        const vals = isPct ? data.map((d) => d.healthPct) : data.flatMap((d) => [d.fullCap, d.designCap]);
+
+        let yMin, yMax;
+        if (isPct) {
+          yMin = Math.max(0, Math.floor((Math.min(...vals, 80) - 6) / 5) * 5);
+          yMax = Math.min(110, Math.ceil((Math.max(...vals, 100) + 2) / 5) * 5);
+        } else {
+          const minV = Math.min(...vals);
+          const maxV = Math.max(...vals);
+          const pad = Math.max((maxV - minV) * 0.25, maxV * 0.08);
+          yMin = Math.max(0, Math.floor((minV - pad) / 1000) * 1000);
+          yMax = Math.ceil((maxV + pad * 0.5) / 1000) * 1000;
+        }
+        if (yMax <= yMin) yMax = yMin + 10;
+
+        const xPos = (i) => data.length === 1 ? m.left + iw / 2 : m.left + (i / (data.length - 1)) * iw;
+        const yPos = (v) => m.top + ih - ((v - yMin) / (yMax - yMin)) * ih;
+
+        // Crisp pixel gridlines
+        for (let t = 0; t <= 4; t++) {
+          const v = yMin + ((yMax - yMin) * t) / 4;
+          const y = yPos(v);
+          svg.appendChild(svgEl('line', {
+            x1: m.left, y1: y, x2: W - m.right, y2: y,
+            stroke: '#e3e8f2', 'stroke-width': 1.5, 'stroke-dasharray': '3 3'
+          }));
+          const lbl = svgEl('text', {
+            x: m.left - 8, y: y + 3.5, 'text-anchor': 'end',
+            fill: '#68738b', 'font-size': 9.5
+          });
+          lbl.textContent = isPct ? v.toFixed(0) + '%' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v.toFixed(0));
+          svg.appendChild(lbl);
+        }
+
+        // Reference line
+        if (isPct) {
+          const y80 = yPos(80);
+          svg.appendChild(svgEl('line', {
+            x1: m.left, y1: y80, x2: W - m.right, y2: y80,
+            stroke: '#d97706', 'stroke-width': 2, 'stroke-dasharray': '6 4'
+          }));
+        } else {
+          const designPath = data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${xPos(i)} ${yPos(d.designCap)}`).join(' ');
+          svg.appendChild(svgEl('path', {
+            d: designPath, fill: 'none', stroke: '#7b879e',
+            'stroke-width': 2, 'stroke-dasharray': '6 4'
+          }));
+        }
+
+        // Pixel-crisp area + line
+        const linePts = data.map((d, i) => [xPos(i), yPos(isPct ? d.healthPct : d.fullCap)]);
+        if (linePts.length > 1) {
+          const linePath = linePts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+          const areaPath = `${linePath} L ${linePts[linePts.length - 1][0]} ${m.top + ih} L ${linePts[0][0]} ${m.top + ih} Z`;
+          svg.appendChild(svgEl('path', { d: areaPath, fill: '#10c793', opacity: 0.16, class: 'chart-area-fade' }));
+          const capLine = svgEl('path', { d: linePath, fill: 'none', stroke: '#05a87a', 'stroke-width': 3 });
+          svg.appendChild(capLine);
+          requestAnimationFrame(() => animateSvgPath(capLine));
+        }
+
+        // X ticks
+        const step = Math.max(1, Math.ceil(data.length / 7));
+        data.forEach((d, i) => {
+          if (i % step === 0 || i === data.length - 1) {
+            const t = svgEl('text', {
+              x: xPos(i), y: H - 8,
+              'text-anchor': i === 0 ? 'start' : (i === data.length - 1 ? 'end' : 'middle'),
+              fill: '#68738b', 'font-size': 9
+            });
+            t.textContent = fmtPeriodShort(d.period);
+            svg.appendChild(t);
+          }
+        });
+
+        // Square pixel markers + hit targets
+        data.forEach((d, i) => {
+          const [cx, cy] = linePts[i];
+          const sz = data.length > 26 ? 6 : 8;
+          const sq = svgEl('rect', {
+            x: cx - sz / 2, y: cy - sz / 2, width: sz, height: sz,
+            fill: '#10c793', stroke: '#151926', 'stroke-width': 1.5,
+            class: 'chart-dot-pop',
+            style: `animation-delay: ${Math.min(0.65, 0.16 + i * 0.025).toFixed(3)}s;`
+          });
+          svg.appendChild(sq);
+
+          const hit = svgEl('rect', {
+            x: cx - Math.max(9, iw / data.length / 2), y: m.top,
+            width: Math.max(18, iw / data.length), height: ih,
+            fill: 'transparent', style: 'cursor: crosshair;'
+          });
+          hit.addEventListener('mouseenter', (evt) => {
+            sq.setAttribute('width', '12');
+            sq.setAttribute('height', '12');
+            sq.setAttribute('x', String(cx - 6));
+            sq.setAttribute('y', String(cy - 6));
+            const diff = d.fullCap - d.designCap;
+            showTip(evt,
+              `<strong>${escapeHtml(d.period)}</strong>` +
+              `Health: ${d.healthPct.toFixed(1)}%<br>` +
+              `Full Charge: ${fmtNum(d.fullCap)} mWh<br>` +
+              `Brand New: ${fmtNum(d.designCap)} mWh<br>` +
+              `Difference: ${diff >= 0 ? '+' : ''}${fmtNum(diff)} mWh`
+            );
+          });
+          hit.addEventListener('mousemove', (evt) => showTip(evt, tooltipEl.innerHTML));
+          hit.addEventListener('mouseleave', () => {
+            sq.setAttribute('width', String(sz));
+            sq.setAttribute('height', String(sz));
+            sq.setAttribute('x', String(cx - sz / 2));
+            sq.setAttribute('y', String(cy - sz / 2));
+            hideTip();
+          });
+          svg.appendChild(hit);
+        });
+
+        container.appendChild(svg);
+      }
+
+      function renderLifeChart(report) {
+        const container = el('lifeChart');
+        const badge = el('osInstallBadge');
+        container.innerHTML = '';
+
+        const data = report.lifeEstimates.filter((d) => d.fullActiveSec > 0 || d.designActiveSec > 0);
+        if (report.osInstallEstimate && report.osInstallEstimate.fullActiveSec) {
+          badge.style.display = 'inline-flex';
+          badge.textContent = 'AVERAGE: ' + fmtDur(report.osInstallEstimate.fullActiveSec);
+        } else {
+          badge.style.display = 'none';
+        }
+
+        if (data.length === 0) {
+          container.innerHTML = '<div class="chart-empty">Windows needs a few unplugged sessions before it can estimate runtime per charge.</div>';
+          return;
+        }
+
+        const W = Math.max(container.clientWidth - 10 || 640, 320);
+        const H = 212;
+        const m = { top: 18, right: 18, bottom: 28, left: 46 };
+        const iw = W - m.left - m.right;
+        const ih = H - m.top - m.bottom;
+
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+        const maxHours = Math.max(...data.flatMap((d) => [(d.fullActiveSec || 0) / 3600, (d.designActiveSec || 0) / 3600]), 1);
+        const yMax = Math.ceil(maxHours * 1.15);
+
+        const xPos = (i) => data.length === 1 ? m.left + iw / 2 : m.left + (i / (data.length - 1)) * iw;
+        const yPos = (h) => m.top + ih - (h / yMax) * ih;
+
+        for (let t = 0; t <= 4; t++) {
+          const v = (yMax * t) / 4;
+          const y = yPos(v);
+          svg.appendChild(svgEl('line', { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: '#e3e8f2', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+          const lbl = svgEl('text', {
+            x: m.left - 8, y: y + 3.5, 'text-anchor': 'end',
+            fill: '#68738b', 'font-size': 9.5
+          });
+          lbl.textContent = v.toFixed(v % 1 === 0 ? 0 : 1) + 'h';
+          svg.appendChild(lbl);
+        }
+
+        const designPts = data.map((d, i) => d.designActiveSec ? [xPos(i), yPos(d.designActiveSec / 3600)] : null).filter(Boolean);
+        if (designPts.length > 1) {
+          svg.appendChild(svgEl('path', {
+            d: designPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' '),
+            fill: 'none', stroke: '#7b879e', 'stroke-width': 2, 'stroke-dasharray': '6 4'
+          }));
+        }
+
+        const fullPts = data.map((d, i) => d.fullActiveSec ? [xPos(i), yPos(d.fullActiveSec / 3600)] : null).filter(Boolean);
+        if (fullPts.length > 1) {
+          const lifeLine = svgEl('path', {
+            d: fullPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' '),
+            fill: 'none', stroke: '#2563eb', 'stroke-width': 3
+          });
+          svg.appendChild(lifeLine);
+          requestAnimationFrame(() => animateSvgPath(lifeLine));
+        }
+
+        const step = Math.max(1, Math.ceil(data.length / 7));
+        data.forEach((d, i) => {
+          if (i % step === 0 || i === data.length - 1) {
+            const t = svgEl('text', {
+              x: xPos(i), y: H - 7,
+              'text-anchor': i === 0 ? 'start' : (i === data.length - 1 ? 'end' : 'middle'),
+              fill: '#68738b', 'font-size': 9
+            });
+            t.textContent = fmtPeriodShort(d.period);
+            svg.appendChild(t);
+          }
+
+          if (d.fullActiveSec) {
+            const cx = xPos(i);
+            const cy = yPos(d.fullActiveSec / 3600);
+            const sq = svgEl('rect', {
+              x: cx - 4, y: cy - 4, width: 8, height: 8,
+              fill: '#2563eb', stroke: '#151926', 'stroke-width': 1.5,
+              class: 'chart-dot-pop',
+              style: `animation-delay: ${Math.min(0.65, 0.18 + i * 0.028).toFixed(3)}s;`
+            });
+            svg.appendChild(sq);
+
+            const hit = svgEl('rect', {
+              x: cx - Math.max(9, iw / data.length / 2), y: m.top,
+              width: Math.max(18, iw / data.length), height: ih,
+              fill: 'transparent', style: 'cursor: crosshair;'
+            });
+            hit.addEventListener('mouseenter', (evt) => {
+              sq.setAttribute('width', '12'); sq.setAttribute('height', '12');
+              sq.setAttribute('x', String(cx - 6)); sq.setAttribute('y', String(cy - 6));
+              const loss = (d.designActiveSec && d.fullActiveSec) ? d.designActiveSec - d.fullActiveSec : null;
+              showTip(evt,
+                `<strong>${escapeHtml(d.period)}</strong>` +
+                `Current Battery: ${fmtDur(d.fullActiveSec)}<br>` +
+                `If Brand New: ${fmtDur(d.designActiveSec)}` +
+                (loss !== null && loss > 60 ? `<br>Lost to Wear: -${fmtDur(loss)}` : '')
+              );
+            });
+            hit.addEventListener('mousemove', (evt) => showTip(evt, tooltipEl.innerHTML));
+            hit.addEventListener('mouseleave', () => {
+              sq.setAttribute('width', '8'); sq.setAttribute('height', '8');
+              sq.setAttribute('x', String(cx - 4)); sq.setAttribute('y', String(cy - 4));
+              hideTip();
+            });
+            svg.appendChild(hit);
+          }
+        });
+
+        container.appendChild(svg);
+      }
+
+      function renderUsageChart(report) {
+        const container = el('usageChart');
+        container.innerHTML = '';
+
+        const raw = report.usageHistory.slice(-14);
+        if (raw.length === 0) {
+          container.innerHTML = '<div class="chart-empty">No usage history found yet.</div>';
+          return;
+        }
+
+        const W = Math.max(container.clientWidth - 10 || 420, 300);
+        const H = 212;
+        const m = { top: 16, right: 10, bottom: 28, left: 42 };
+        const iw = W - m.left - m.right;
+        const ih = H - m.top - m.bottom;
+
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+        const maxHrs = Math.max(...raw.map((d) => d.totalSec / 3600), 1);
+        const yMax = Math.ceil(maxHrs * 1.12);
+        const yPos = (h) => m.top + ih - (h / yMax) * ih;
+
+        for (let t = 0; t <= 4; t++) {
+          const v = (yMax * t) / 4;
+          const y = yPos(v);
+          svg.appendChild(svgEl('line', { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: '#e3e8f2', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+          const lbl = svgEl('text', {
+            x: m.left - 6, y: y + 3.5, 'text-anchor': 'end',
+            fill: '#68738b', 'font-size': 9
+          });
+          lbl.textContent = v.toFixed(0) + 'h';
+          svg.appendChild(lbl);
+        }
+
+        const slotW = iw / raw.length;
+        const barW = Math.max(8, Math.min(26, slotW * 0.66));
+        const step = Math.max(1, Math.ceil(raw.length / 6));
+
+        raw.forEach((d, i) => {
+          const x = m.left + i * slotW + (slotW - barW) / 2;
+          let yBottom = m.top + ih;
+          const segs = [
+            { val: d.batActiveSec / 3600, color: '#10c793' },
+            { val: d.batStandbySec / 3600, color: '#99e6cf' },
+            { val: d.acActiveSec / 3600, color: '#2563eb' },
+            { val: d.acStandbySec / 3600, color: '#7c3aed' }
+          ];
+          segs.forEach((seg) => {
+            if (seg.val <= 0) return;
+            const segH = Math.max((seg.val / yMax) * ih, 2);
+            svg.appendChild(svgEl('rect', {
+              x, y: yBottom - segH, width: barW, height: segH,
+              fill: seg.color, stroke: '#151926', 'stroke-width': 1,
+              class: 'chart-bar-grow',
+              style: `animation-delay: ${Math.min(0.45, 0.08 + i * 0.026).toFixed(3)}s;`
+            }));
+            yBottom -= segH;
+          });
+
+          if (i % step === 0 || i === raw.length - 1) {
+            const lbl = svgEl('text', {
+              x: x + barW / 2, y: H - 7, 'text-anchor': 'middle',
+              fill: '#68738b', 'font-size': 8.5
+            });
+            lbl.textContent = fmtPeriodShort(d.period);
+            svg.appendChild(lbl);
+          }
+
+          const hit = svgEl('rect', { x: m.left + i * slotW, y: m.top, width: slotW, height: ih, fill: 'transparent', style: 'cursor: crosshair;' });
+          hit.addEventListener('mouseenter', (evt) => {
+            showTip(evt,
+              `<strong>${escapeHtml(d.period)}</strong>` +
+              `Battery Active: ${fmtDur(d.batActiveSec)}<br>` +
+              `Battery Sleep: ${fmtDur(d.batStandbySec)}<br>` +
+              `Charger Active: ${fmtDur(d.acActiveSec)}<br>` +
+              `Charger Sleep: ${fmtDur(d.acStandbySec)}`
+            );
+          });
+          hit.addEventListener('mousemove', (evt) => showTip(evt, tooltipEl.innerHTML));
+          hit.addEventListener('mouseleave', hideTip);
+          svg.appendChild(hit);
+        });
+
+        container.appendChild(svg);
+      }
+
+      function renderDrainChart(report) {
+        const container = el('drainChart');
+        const badge = el('avgWattsBadge');
+        container.innerHTML = '';
+
+        const sessions = report.batteryUsage
+          .filter((s) => s.watts !== null && s.durationSec >= 300 && s.drainMWh >= 100 && s.watts < 200)
+          .slice(-20);
+
+        const activeWatts = sessions.filter((s) => /active/i.test(s.state)).map((s) => s.watts);
+        if (activeWatts.length > 0) {
+          const avg = activeWatts.reduce((a, b) => a + b, 0) / activeWatts.length;
+          badge.style.display = 'inline-flex';
+          badge.textContent = `AVG ${avg.toFixed(1)}W`;
+        } else {
+          badge.style.display = 'none';
+        }
+
+        if (sessions.length === 0) {
+          container.innerHTML = '<div class="chart-empty">No recent unplugged sessions (5+ min) to measure power draw.</div>';
+          return;
+        }
+
+        const W = Math.max(container.clientWidth - 10 || 420, 300);
+        const H = 212;
+        const m = { top: 16, right: 10, bottom: 28, left: 42 };
+        const iw = W - m.left - m.right;
+        const ih = H - m.top - m.bottom;
+
+        const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+        const maxW = Math.max(...sessions.map((s) => s.watts), 5);
+        const yMax = Math.ceil(maxW * 1.15);
+        const yPos = (w) => m.top + ih - (w / yMax) * ih;
+
+        for (let t = 0; t <= 4; t++) {
+          const v = (yMax * t) / 4;
+          const y = yPos(v);
+          svg.appendChild(svgEl('line', { x1: m.left, y1: y, x2: W - m.right, y2: y, stroke: '#e3e8f2', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }));
+          const lbl = svgEl('text', {
+            x: m.left - 6, y: y + 3.5, 'text-anchor': 'end',
+            fill: '#68738b', 'font-size': 9
+          });
+          lbl.textContent = v.toFixed(0) + 'W';
+          svg.appendChild(lbl);
+        }
+
+        const slotW = iw / sessions.length;
+        const barW = Math.max(7, Math.min(24, slotW * 0.66));
+        const step = Math.max(1, Math.ceil(sessions.length / 5));
+
+        sessions.forEach((s, i) => {
+          const x = m.left + i * slotW + (slotW - barW) / 2;
+          const y = yPos(s.watts);
+          const barH = Math.max(m.top + ih - y, 3);
+          const isStandby = /standby/i.test(s.state);
+
+          const rect = svgEl('rect', {
+            x, y, width: barW, height: barH,
+            fill: isStandby ? '#7c3aed' : '#f59e0b',
+            stroke: '#151926', 'stroke-width': 1.2,
+            class: 'chart-bar-grow',
+            style: `animation-delay: ${Math.min(0.48, 0.08 + i * 0.022).toFixed(3)}s;`
+          });
+          svg.appendChild(rect);
+
+          if (i % step === 0 || i === sessions.length - 1) {
+            const lbl = svgEl('text', {
+              x: x + barW / 2, y: H - 7, 'text-anchor': 'middle',
+              fill: '#68738b', 'font-size': 8.5
+            });
+            lbl.textContent = (s.time || '').slice(0, 5) || fmtPeriodShort(s.date);
+            svg.appendChild(lbl);
+          }
+
+          const hit = svgEl('rect', { x: m.left + i * slotW, y: m.top, width: slotW, height: ih, fill: 'transparent', style: 'cursor: crosshair;' });
+          hit.addEventListener('mouseenter', (evt) => {
+            rect.setAttribute('stroke-width', '2');
+            showTip(evt,
+              `<strong>${escapeHtml(s.startTime)}</strong>` +
+              `Mode: ${escapeHtml(isStandby ? 'Sleeping' : s.state)}<br>` +
+              `Power Draw: ${s.watts.toFixed(1)} W<br>` +
+              `Length: ${fmtDurExact(s.durationSec)}<br>` +
+              `Used: ${s.drainPct !== null ? s.drainPct + '%' : '—'} (${fmtNum(s.drainMWh)} mWh)`
+            );
+          });
+          hit.addEventListener('mousemove', (evt) => showTip(evt, tooltipEl.innerHTML));
+          hit.addEventListener('mouseleave', () => { rect.setAttribute('stroke-width', '1.2'); hideTip(); });
+          svg.appendChild(hit);
+        });
+
+        container.appendChild(svg);
+      }
+
+      function renderTankSection(bat) {
+        if (!bat || (!bat.designCapacity && !bat.fullChargeCapacity)) {
+          el('tankGrid').innerHTML = '<div class="chart-empty">Capacity numbers unavailable for this battery.</div>';
+          el('energyChips').innerHTML = '';
+          return;
+        }
+        const design = bat.designCapacity || 0;
+        const full = bat.fullChargeCapacity || 0;
+        const ratio = design > 0 ? Math.min(100, (full / design) * 100) : 100;
+        const lost = design > full ? design - full : 0;
+        const hm = healthMeta(bat.healthPct);
+
+        el('tankGrid').innerHTML = `
+          <div class="tank-box">
+            <div class="tank-label">
+              <span class="tank-title">Today's Full Charge</span>
+              <span class="tank-num mono" style="color:${hm.color};">${fmtWh(full)}</span>
+            </div>
+            <div class="tank-track">
+              <div class="tank-fill" style="width:${ratio.toFixed(1)}%; background:${hm.color};"></div>
+            </div>
+            <div class="tank-sub">${fmtNum(full)} mWh available on a 100% charge</div>
+          </div>
+          <div class="tank-box">
+            <div class="tank-label">
+              <span class="tank-title">Brand-New Factory Size</span>
+              <span class="tank-num mono">${fmtWh(design)}</span>
+            </div>
+            <div class="tank-track">
+              <div class="tank-fill" style="width:100%; background:#8f9bb3;"></div>
+            </div>
+            <div class="tank-sub">${fmtNum(design)} mWh when it left the factory</div>
+          </div>
+        `;
+
+        el('energyChips').innerHTML = `
+          <div class="energy-chip">
+            <div class="energy-chip-k">Capacity Lost</div>
+            <div class="energy-chip-v mono">${lost > 0 ? fmtWh(lost) : '0.0 Wh'}</div>
+            <div style="font-size:11px; color:var(--ink-muted);">${lost > 0 ? fmtNum(lost) + ' mWh faded' : 'No loss detected'}</div>
+          </div>
+          <div class="energy-chip">
+            <div class="energy-chip-k">Wear Level</div>
+            <div class="energy-chip-v mono">${bat.wearPct !== null ? bat.wearPct.toFixed(1) + '%' : '—'}</div>
+            <div style="font-size:11px; color:var(--ink-muted);">${bat.wearPct !== null && bat.wearPct <= 0 ? 'Matches or beats spec' : 'Lower is better'}</div>
+          </div>
+          <div class="energy-chip">
+            <div class="energy-chip-k">Chemistry</div>
+            <div class="energy-chip-v is-text">${escapeHtml(bat.chemistry || '—')}</div>
+            <div style="font-size:11px; color:var(--ink-muted);">LiP = Li-Polymer, Li-I = Li-Ion</div>
+          </div>
+        `;
+      }
+
+      function renderSpecs(report, bat) {
+        const m = report.meta || {};
+        const osClean = (m['OS BUILD'] || '—').split('.').slice(0, 2).join('.');
+        const specs = [
+          ['Computer Name', m['COMPUTER NAME'] || '—'],
+          ['Laptop Model', m['SYSTEM PRODUCT NAME'] || '—'],
+          ['Windows Build', osClean || '—'],
+          ['BIOS Version', m['BIOS'] || '—'],
+          ['Device Type', m['PLATFORM ROLE'] || '—'],
+          ['Modern Standby', m['CONNECTED STANDBY'] || '—'],
+          ['Battery Name', bat ? bat.name : '—'],
+          ['Battery Maker', bat ? bat.manufacturer : '—'],
+          ['Chemistry', bat ? bat.chemistry : '—'],
+          ['Serial Number', bat ? bat.serial : '—']
+        ];
+        el('specGrid').innerHTML = specs.map(([k, v]) => `
+          <div class="spec-item">
+            <div class="spec-k">${escapeHtml(k)}</div>
+            <div class="spec-v mono">${escapeHtml(v)}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderTable() {
+        const report = state.report;
+        if (!report) return;
+
+        el('cntBatteryUsage').textContent = report.batteryUsage.length;
+        el('cntRecentUsage').textContent = report.recentUsage.length;
+        el('cntCapacityHistory').textContent = report.capacityHistory.length;
+        el('cntUsageHistory').textContent = report.usageHistory.length;
+        el('cntLifeEstimates').textContent = report.lifeEstimates.length + (report.osInstallEstimate ? 1 : 0);
+
+        document.querySelectorAll('#dataTabs .tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+        });
+
+        const filtersEl = el('tableFilters');
+        if (state.activeTab === 'recentUsage') {
+          const opts = [
+            ['all', 'All'],
+            ['battery', 'On Battery'],
+            ['ac', 'Plugged In'],
+            ['active', 'Active'],
+            ['standby', 'Sleeping']
+          ];
+          filtersEl.innerHTML = opts.map(([k, lbl]) =>
+            `<button type="button" class="tab-btn ${state.recentFilter === k ? 'active' : ''}" data-rf="${k}" style="padding:4px 10px; font-size:11px;">${lbl}</button>`
+          ).join('');
+          filtersEl.querySelectorAll('button').forEach((b) => {
+            b.addEventListener('click', () => {
+              state.recentFilter = b.dataset.rf;
+              renderTable();
+            });
+          });
+        } else {
+          filtersEl.innerHTML = '';
+        }
+
+        const q = state.search.trim().toLowerCase();
+        const limit = state.rowLimit > 0 ? state.rowLimit : Infinity;
+        let headers = [];
+        let rows = [];
+
+        if (state.activeTab === 'batteryUsage') {
+          headers = ['Start Time', 'Mode', 'Length', 'Battery %', 'Used (mWh)', 'Power (W)', '% / Hour'];
+          rows = report.batteryUsage.slice().reverse()
+            .filter((r) => !q || `${r.startTime} ${r.state}`.toLowerCase().includes(q))
+            .slice(0, limit)
+            .map((r) => ({
+              cells: [
+                { v: r.startTime },
+                { v: /connected standby/i.test(r.state) ? 'Sleeping' : r.state },
+                { v: fmtDurExact(r.durationSec), num: true },
+                { v: r.drainPct !== null ? r.drainPct + '%' : '—', num: true },
+                { v: r.drainMWh !== null ? fmtNum(r.drainMWh) : '—', num: true },
+                { v: r.watts !== null && r.watts < 200 ? r.watts.toFixed(1) + ' W' : '—', num: true },
+                { v: r.pctPerHour !== null && r.pctPerHour < 300 ? r.pctPerHour.toFixed(1) + '%' : '—', num: true }
+              ]
+            }));
+        } else if (state.activeTab === 'recentUsage') {
+          headers = ['Time', 'Mode', 'Power Source', 'Charge %', 'Energy (mWh)'];
+          rows = report.recentUsage.slice().reverse()
+            .filter((r) => {
+              if (state.recentFilter === 'battery' && !/battery/i.test(r.source)) return false;
+              if (state.recentFilter === 'ac' && !/^ac$/i.test(r.source)) return false;
+              if (state.recentFilter === 'active' && !/active/i.test(r.state)) return false;
+              if (state.recentFilter === 'standby' && !/standby/i.test(r.state)) return false;
+              if (q && !`${r.startTime} ${r.state} ${r.source}`.toLowerCase().includes(q)) return false;
+              return true;
+            })
+            .slice(0, limit)
+            .map((r) => ({
+              cells: [
+                { v: r.startTime },
+                { v: /connected standby/i.test(r.state) ? 'Sleeping' : r.state },
+                { v: r.source === 'AC' ? 'Charger (AC)' : r.source },
+                { v: r.pct !== null ? r.pct + '%' : r.pctText, num: true },
+                { v: r.mWh !== null ? fmtNum(r.mWh) : '—', num: true }
+              ]
+            }));
+        } else if (state.activeTab === 'capacityHistory') {
+          headers = ['Period', 'Full Charge', 'Brand New', 'Health %', 'Change'];
+          const list = report.capacityHistory;
+          const computed = list.map((r, idx) => ({
+            ...r,
+            delta: idx > 0 && r.fullCap && list[idx - 1].fullCap ? r.fullCap - list[idx - 1].fullCap : null
+          }));
+          rows = computed.reverse()
+            .filter((r) => !q || r.period.toLowerCase().includes(q))
+            .slice(0, limit)
+            .map((r) => ({
+              cells: [
+                { v: r.period },
+                { v: fmtNum(r.fullCap) + ' mWh', num: true },
+                { v: fmtNum(r.designCap) + ' mWh', num: true },
+                { v: r.healthPct !== null ? r.healthPct.toFixed(1) + '%' : '—', num: true },
+                { v: r.delta === null ? '—' : (r.delta > 0 ? '+' : '') + fmtNum(r.delta), num: true }
+              ]
+            }));
+        } else if (state.activeTab === 'usageHistory') {
+          headers = ['Period', 'Battery Active', 'Battery Sleep', 'Charger Active', 'Charger Sleep', 'Total'];
+          rows = report.usageHistory.slice().reverse()
+            .filter((r) => !q || r.period.toLowerCase().includes(q))
+            .slice(0, limit)
+            .map((r) => ({
+              cells: [
+                { v: r.period },
+                { v: fmtDur(r.batActiveSec), num: true },
+                { v: fmtDur(r.batStandbySec), num: true },
+                { v: fmtDur(r.acActiveSec), num: true },
+                { v: fmtDur(r.acStandbySec), num: true },
+                { v: fmtDur(r.totalSec), num: true }
+              ]
+            }));
+        } else if (state.activeTab === 'lifeEstimates') {
+          headers = ['Period', 'Today Active', 'Today Sleep', 'Brand-New Active', 'Lost Time'];
+          const list = [];
+          if (report.osInstallEstimate) list.push(report.osInstallEstimate);
+          list.push(...report.lifeEstimates.slice().reverse());
+          rows = list
+            .filter((r) => !q || r.period.toLowerCase().includes(q))
+            .slice(0, limit)
+            .map((r) => {
+              const loss = (r.designActiveSec && r.fullActiveSec) ? r.designActiveSec - r.fullActiveSec : null;
+              return {
+                summary: r.isSummary,
+                cells: [
+                  { v: r.isSummary ? 'Overall (Since OS Install)' : r.period },
+                  { v: fmtDur(r.fullActiveSec), num: true },
+                  { v: r.fullStandbySec ? fmtDur(r.fullStandbySec) : (r.fullStandbyNote || '—'), num: true },
+                  { v: fmtDur(r.designActiveSec), num: true },
+                  { v: loss !== null && loss > 60 ? '-' + fmtDur(loss) : '—', num: true }
+                ]
+              };
+            });
+        }
+
+        if (rows.length === 0) {
+          el('tableContainer').innerHTML = '<div class="chart-empty" style="padding: 28px;">No matching entries found.</div>';
+          return;
+        }
+
+        const theadHtml = headers.map((h, i) => {
+          const isNum = (state.activeTab === 'batteryUsage' && i >= 2) ||
+            (state.activeTab === 'recentUsage' && i >= 3) ||
+            ((state.activeTab === 'capacityHistory' || state.activeTab === 'usageHistory' || state.activeTab === 'lifeEstimates') && i >= 1);
+          return `<th class="${isNum ? 'num' : ''}">${escapeHtml(h)}</th>`;
+        }).join('');
+
+        const bodyHtml = rows.map((row) => `
+          <tr class="${row.summary ? 'summary-row' : ''}">
+            ${row.cells.map((c) => `<td class="mono ${c.num ? 'num' : ''}">${escapeHtml(c.v)}</td>`).join('')}
+          </tr>
+        `).join('');
+
+        const tc = el('tableContainer'); tc.classList.remove('table-animate'); tc.innerHTML = `<table><thead><tr>${theadHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`; void tc.offsetWidth; tc.classList.add('table-animate');
+      }
+
+      function redrawOpenCharts(onlyKey = null) {
+        const report = state.report;
+        if (!report) return;
+        const bat = report.batteries[state.selectedBattery] || report.batteries[0] || null;
+        if ((!onlyKey || onlyKey === 'trend') && isAccOpen('trend')) {
+          renderCapacityChart(report, bat);
+        }
+        if ((!onlyKey || onlyKey === 'charts') && isAccOpen('charts')) {
+          renderLifeChart(report);
+          renderUsageChart(report);
+          renderDrainChart(report);
+        }
+      }
+
+      function renderDashboard() {
+        const report = state.report;
+        if (!report) return;
+
+        el('emptyState').style.display = 'none';
+        el('dashboard').style.display = 'block';
+        el('printBtn').style.display = 'inline-flex';
+        el('sampleBanner').classList.toggle('show', state.isSample);
+
+        const rawLink = el('rawReportLink');
+        if (window.__BATTERY_PULSE_DATA__ && window.__BATTERY_PULSE_DATA__.rawHtml && !state.isSample && state.sourceLabel === 'live') {
+          rawLink.style.display = 'inline-flex';
+        } else {
+          rawLink.style.display = 'none';
+        }
+
+        // Battery switcher
+        const batSelect = el('batterySelect');
+        if (report.batteries.length > 1) {
+          batSelect.style.display = 'inline-flex';
+          batSelect.innerHTML = report.batteries.map((b, idx) =>
+            `<option value="${idx}">${escapeHtml(b.label + ' — ' + b.name)}</option>`
+          ).join('');
+          batSelect.value = String(state.selectedBattery);
+        } else {
+          batSelect.style.display = 'none';
+        }
+
+        const bat = report.batteries[state.selectedBattery] || report.batteries[0] || null;
+        const m = report.meta || {};
+        el('pageTitle').textContent = m['COMPUTER NAME'] ? `Battery Health · ${m['COMPUTER NAME']}` : 'Battery Health';
+        const subParts = [
+          m['SYSTEM PRODUCT NAME'] || null,
+          m['REPORT TIME'] ? `Updated ${m['REPORT TIME']}` : null
+        ].filter(Boolean);
+        el('deviceSub').innerHTML = subParts.length
+          ? subParts.map((s) => `<span>${escapeHtml(s)}</span>`).join('<span class="dot-sep"></span>')
+          : '<span>Windows Power Report</span>';
+
+        // Hero Verdict & 20-Block Pixel Battery Bar
+        const healthPct = bat ? bat.healthPct : null;
+        const hm = healthMeta(healthPct);
+
+        el('heroStripe').style.background = hm.color;
+        el('healthBadge').className = 'px-badge ' + hm.badgeCls;
+        el('healthBadge').innerHTML = `<span class="px-badge-dot"></span><span>${escapeHtml(hm.tag)}</span>`;
+        el('heroDateTag').textContent = m['REPORT TIME'] ? `Snapshot ${m['REPORT TIME'].split(' ')[0]}` : '';
+        el('heroVerdict').textContent = hm.headline;
+        el('heroSub').textContent = hm.sub;
+        el('heroScore').textContent = healthPct !== null ? Math.round(healthPct) + '%' : 'N/A';
+        el('heroScore').style.color = hm.color;
+        el('legendActiveSwatch').style.background = hm.color;
+
+        const filledBlocks = healthPct !== null ? Math.max(0, Math.min(20, Math.round(healthPct / 5))) : 0;
+        let blocksHtml = '';
+        for (let i = 0; i < 20; i++) {
+          blocksHtml += i < filledBlocks
+            ? `<div class="px-block filled ${hm.blockCls}" style="--bi:${i};"></div>`
+            : `<div class="px-block" style="--bi:${i};"></div>`;
+        }
+        el('pixelBatteryBar').innerHTML = blocksHtml;
+
+        if (healthPct !== null) {
+          const wornBlocks = 20 - filledBlocks;
+          el('meterLeftText').textContent = wornBlocks === 0
+            ? `${filledBlocks} of 20 pixel blocks active — essentially zero measurable wear.`
+            : `${filledBlocks} of 20 blocks still hold charge (${wornBlocks} block${wornBlocks === 1 ? '' : 's'} worn out).`;
+        } else {
+          el('meterLeftText').textContent = 'Capacity ratio unavailable in this report.';
+        }
+
+        // Gather stats for layman cards
+        const latestLife = report.osInstallEstimate || report.lifeEstimates[report.lifeEstimates.length - 1] || null;
+        const latestCharge = report.recentUsage.slice().reverse().find((r) => r.pct !== null) || null;
+        const runtimeLoss = (latestLife && latestLife.designActiveSec && latestLife.fullActiveSec)
+          ? latestLife.designActiveSec - latestLife.fullActiveSec
+          : null;
+        const wearRate = computeWearRate(report);
+
+        const activeDrains = report.batteryUsage.filter((s) => /active/i.test(s.state) && s.watts && s.durationSec >= 300 && s.watts < 200);
+        const avgWatts = activeDrains.length > 0
+          ? activeDrains.reduce((a, b) => a + b.watts, 0) / activeDrains.length
+          : null;
+
+        // 4 Simple Stat Widgets
+        const cyclesVal = bat && bat.cycleCount !== null ? fmtNum(bat.cycleCount) : 'Hidden';
+        const cyclesExplain = bat && bat.cycleCount !== null
+          ? 'Typical laptop batteries stay strong for 500–1,000 cycles.'
+          : 'Your laptop maker does not share cycle count with Windows.';
+        const cycleMeter = bat && bat.cycleCount !== null
+          ? buildMiniMeter(Math.min(10, (bat.cycleCount / 600) * 10), bat.cycleCount >= 500 ? 'var(--amber-bright)' : 'var(--violet)')
+          : '';
+
+        const chargeSource = latestCharge
+          ? (latestCharge.source === 'AC' ? 'Plugged into charger' : 'Running on battery')
+          : 'No recent reading';
+        const chargeMeter = latestCharge
+          ? buildMiniMeter(latestCharge.pct / 10, latestCharge.pct <= 20 ? 'var(--coral-bright)' : 'var(--emerald-bright)')
+          : '';
+
+        const runtimeExplain = (latestLife && latestLife.designActiveSec)
+          ? `Was ~${fmtDur(latestLife.designActiveSec)} when brand new.`
+          : 'Needs a few unplugged sessions to estimate.';
+
+        const wearIsText = !(bat && bat.wearPct !== null);
+        const wearValNum = bat && bat.wearPct !== null ? (bat.wearPct <= 0.1 ? 0 : bat.wearPct) : null;
+        const wearHtml = bat && bat.wearPct !== null
+          ? (bat.wearPct <= 0.1
+            ? '<span id="statWearNum">0%</span><span class="stat-unit">lost</span>'
+            : `<span id="statWearNum">${escapeHtml(bat.wearPct.toFixed(1))}%</span><span class="stat-unit">worn</span>`)
+          : 'Unknown';
+
+        el('simpleStatsGrid').innerHTML = `
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-label">Last Charge</span>
+              <span class="stat-pip" style="background: var(--emerald-bright);"></span>
+            </div>
+            <div class="stat-value mono" id="statChargeNum">${latestCharge ? latestCharge.pct + '%' : '—'}</div>
+            ${chargeMeter}
+            <div class="stat-explain">${escapeHtml(chargeSource)}</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-label">Typical Runtime</span>
+              <span class="stat-pip" style="background: var(--cobalt);"></span>
+            </div>
+            <div class="stat-value mono" id="statRuntimeNum">${latestLife && latestLife.fullActiveSec ? fmtDur(latestLife.fullActiveSec) : '—'}</div>
+            <div class="stat-explain">${escapeHtml(runtimeExplain)}</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-label">Charge Cycles</span>
+              <span class="stat-pip" style="background: var(--violet);"></span>
+            </div>
+            <div class="stat-value mono${bat && bat.cycleCount !== null ? '' : ' is-text'}" id="statCyclesNum">${escapeHtml(cyclesVal)}</div>
+            ${cycleMeter}
+            <div class="stat-explain">${escapeHtml(cyclesExplain)}</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-label">Wear &amp; Loss</span>
+              <span class="stat-pip" style="background: var(--amber-bright);"></span>
+            </div>
+            <div class="stat-value mono${wearIsText ? ' is-text' : ''}">${wearHtml}</div>
+            ${bat && bat.wearPct !== null ? buildMiniMeter(Math.max(0, bat.wearPct / 10), bat.wearPct >= 25 ? 'var(--coral-bright)' : 'var(--amber-bright)') : ''}
+            <div class="stat-explain">${runtimeLoss && runtimeLoss > 60 ? `About ${fmtDur(runtimeLoss)} shorter per full charge.` : 'Minimal runtime drop from wear.'}</div>
+          </div>
+        `;
+
+        // Plain-English 3 Takeaways
+        let paceCard = {
+          cls: 'good',
+          title: 'Holding steady',
+          body: 'Not enough multi-week history yet to measure speed of wear. Check back after a month or two.'
+        };
+        if (wearRate) {
+          if (wearRate.pctPerMonth <= 0.15) {
+            paceCard = {
+              cls: 'good',
+              title: 'Barely aging',
+              body: `Over ${wearRate.months} month${wearRate.months === 1 ? '' : 's'}, capacity dipped less than 0.2% per month. Very healthy pacing.`
+            };
+          } else if (wearRate.pctPerMonth <= 1.2) {
+            let proj = '';
+            if (wearRate.latestPct > 80) {
+              const mo = (wearRate.latestPct - 80) / wearRate.pctPerMonth;
+              if (mo < 120) proj = ` At this pace, it hits 80% in ~${Math.round(mo)} months.`;
+            }
+            paceCard = {
+              cls: '',
+              title: `Normal (${wearRate.pctPerMonth.toFixed(1)}%/mo)`,
+              body: `Losing around ${fmtNum(wearRate.mWhPerMonth)} mWh each month over the past ${wearRate.months} months.${proj}`
+            };
+          } else {
+            paceCard = {
+              cls: 'warn',
+              title: `Fast (${wearRate.pctPerMonth.toFixed(1)}%/mo)`,
+              body: `Dropping quicker than typical laptops. Heavy heat or constant 0%–100% swings can speed this up.`
+            };
+          }
+        }
+
+        let tipCard = {
+          cls: 'violet',
+          title: 'Simple care tip',
+          body: 'Heat is a battery’s biggest enemy. Keep laptop vents clear, avoid leaving it in hot cars, and enable an 80% charge limit if you stay plugged in all day.'
+        };
+        if (avgWatts !== null && avgWatts > 22) {
+          tipCard = {
+            cls: 'warn',
+            title: 'High power draw seen',
+            body: `Average active use is ${avgWatts.toFixed(1)} W. Lowering screen brightness or closing heavy background apps can stretch unplugged time noticeably.`
+          };
+        }
+
+        el('takeawaysGrid').innerHTML = `
+          <div class="takeaway ${hm.replaceCls}">
+            <div class="takeaway-k">Should You Replace It?</div>
+            <h3 class="takeaway-title">${escapeHtml(hm.replaceTitle)}</h3>
+            <p class="takeaway-body">${escapeHtml(hm.replaceBody)}</p>
+          </div>
+          <div class="takeaway ${paceCard.cls}">
+            <div class="takeaway-k">Aging Speed</div>
+            <h3 class="takeaway-title">${escapeHtml(paceCard.title)}</h3>
+            <p class="takeaway-body">${escapeHtml(paceCard.body)}</p>
+          </div>
+          <div class="takeaway ${tipCard.cls}">
+            <div class="takeaway-k">Quick Tip</div>
+            <h3 class="takeaway-title">${escapeHtml(tipCard.title)}</h3>
+            <p class="takeaway-body">${escapeHtml(tipCard.body)}</p>
+          </div>
+        `;
+
+        // Update collapsible header preview badges
+        el('pillCapacity').textContent = (bat && bat.fullChargeCapacity && bat.designCapacity)
+          ? `${fmtWh(bat.fullChargeCapacity)} / ${fmtWh(bat.designCapacity)}`
+          : 'NO DATA';
+        el('pillTrend').textContent = `${report.capacityHistory.length} PERIOD${report.capacityHistory.length === 1 ? '' : 'S'}`;
+        el('pillCharts').textContent = avgWatts !== null ? `AVG ${avgWatts.toFixed(1)}W` : '3 CHARTS';
+        el('pillSpecs').textContent = bat && bat.chemistry !== '—' ? `${bat.manufacturer} · ${bat.chemistry}` : 'SYSTEM INFO';
+        const totalLogs = report.batteryUsage.length + report.recentUsage.length + report.capacityHistory.length + report.usageHistory.length;
+        el('pillLogs').textContent = `${fmtNum(totalLogs)} ROWS`;
+
+        // Populate non-chart sections + redraw any open chart sections
+        renderTankSection(bat);
+        renderSpecs(report, bat);
+        renderTable();
+        redrawOpenCharts();
+
+        // Run entrance choreography & numeric count-ups
+        triggerBootSequence();
+        if (healthPct !== null) {
+          animateCount(el('heroScore'), Math.round(healthPct), (v) => Math.round(v) + '%', {
+            duration: Math.max(160, filledBlocks * 80),
+            delay: 180,
+            easing: 'linear'
+          });
+        }
+        if (latestCharge && Number.isFinite(latestCharge.pct)) {
+          animateCount(el('statChargeNum'), latestCharge.pct, (v) => Math.round(v) + '%', { duration: 700, delay: 220 });
+        }
+        if (latestLife && latestLife.fullActiveSec) {
+          animateCount(el('statRuntimeNum'), latestLife.fullActiveSec, (v) => fmtDur(v), { duration: 820, delay: 280 });
+        }
+        if (bat && bat.cycleCount !== null && Number.isFinite(bat.cycleCount)) {
+          animateCount(el('statCyclesNum'), bat.cycleCount, (v) => fmtNum(Math.round(v)), { duration: 640, delay: 340 });
+        }
+        if (wearValNum !== null && wearValNum > 0) {
+          animateCount(el('statWearNum'), wearValNum, (v) => v.toFixed(1) + '%', { duration: 640, delay: 400 });
+        }
+
+        const generated = (window.__BATTERY_PULSE_DATA__ && window.__BATTERY_PULSE_DATA__.generatedAt && state.sourceLabel === 'live')
+          ? new Date(window.__BATTERY_PULSE_DATA__.generatedAt).toLocaleString()
+          : '';
+        el('footerUpdated').textContent = generated ? `Generated: ${generated}` : (state.isSample ? 'Sample preview mode' : 'Loaded from file');
+      }
+
+      function showEmpty(errorText = null) {
+        el('dashboard').style.display = 'none';
+        el('emptyState').style.display = 'block';
+        el('printBtn').style.display = 'none';
+        el('rawReportLink').style.display = 'none';
+        el('batterySelect').style.display = 'none';
+        el('sampleBanner').classList.remove('show');
+        const eb = el('errorBox');
+        if (errorText) {
+          el('emptyTitle').textContent = 'Could Not Read Battery';
+          eb.style.display = 'block';
+          eb.textContent = errorText;
+        } else {
+          el('emptyTitle').textContent = 'No Battery Report Yet';
+          eb.style.display = 'none';
+        }
+      }
+
+      function loadHtmlString(rawHtml, sourceLabel = 'manual', isSample = false) {
+        const parsed = parseBatteryReport(rawHtml);
+        if (!parsed.batteries.length && !parsed.recentUsage.length && !parsed.capacityHistory.length) {
+          showEmpty('That HTML file does not look like a Windows powercfg /batteryreport output. Please choose a valid battery-report.html file.');
+          return;
+        }
+        state.report = parsed;
+        state.selectedBattery = 0;
+        state.sourceLabel = sourceLabel;
+        state.isSample = isSample;
+        renderDashboard();
+      }
+
+      function setAccordionState(accEl, open) {
+        const wasOpen = accEl.classList.contains('open');
+        accEl.classList.toggle('open', open);
+        const btn = accEl.querySelector('.acc-trigger');
+        const collapse = accEl.querySelector('.acc-collapse');
+        const hint = accEl.querySelector('.acc-hint');
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (collapse) collapse.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (hint) hint.textContent = open ? 'HIDE' : 'OPEN';
+        if (open && !wasOpen) {
+          const key = accEl.dataset.acc;
+          requestAnimationFrame(() => {
+            if (key === 'trend' || key === 'charts') {
+              redrawOpenCharts(key);
+            } else if (key === 'capacity' && state.report) {
+              const bat = state.report.batteries[state.selectedBattery] || state.report.batteries[0] || null;
+              if (bat && bat.fullChargeCapacity) {
+                const nums = accEl.querySelectorAll('.tank-num');
+                if (nums[0]) animateCount(nums[0], bat.fullChargeCapacity / 1000, (v) => v.toFixed(1) + ' Wh', { duration: 720, delay: 120 });
+                if (nums[1] && bat.designCapacity) animateCount(nums[1], bat.designCapacity / 1000, (v) => v.toFixed(1) + ' Wh', { duration: 720, delay: 180 });
+              }
+            }
+          });
+        }
+      }
+
+      function buildSampleReportHtml() {
+        return `<!DOCTYPE html><html><body>
+          <h1>Battery report</h1>
+          <table>
+            <tr><td class="label">COMPUTER NAME</td><td>DEMO-LAPTOP</td></tr>
+            <tr><td class="label">SYSTEM PRODUCT NAME</td><td>Sample Ultrabook 14 Pro</td></tr>
+            <tr><td class="label">BIOS</td><td>N42ET19W (1.42) 09/18/2026</td></tr>
+            <tr><td class="label">OS BUILD</td><td>26200.1.amd64fre.ge_release</td></tr>
+            <tr><td class="label">PLATFORM ROLE</td><td>Mobile</td></tr>
+            <tr><td class="label">CONNECTED STANDBY</td><td>Supported</td></tr>
+            <tr><td class="label">REPORT TIME</td><td class="dateTime"><span class="date">2026-12-23</span><span class="time">15:37:00</span></td></tr>
+          </table>
+          <h2>Installed batteries</h2>
+          <table>
+            <thead><tr><td> </td><td>BATTERY 1</td></tr></thead>
+            <tr><td class="label">NAME</td><td>5B10W13974</td></tr>
+            <tr><td class="label">MANUFACTURER</td><td>SMP</td></tr>
+            <tr><td class="label">SERIAL NUMBER</td><td>8421</td></tr>
+            <tr><td class="label">CHEMISTRY</td><td>LiP</td></tr>
+            <tr><td class="label">DESIGN CAPACITY</td><td>57,000 mWh</td></tr>
+            <tr><td class="label">FULL CHARGE CAPACITY</td><td>49,250 mWh</td></tr>
+            <tr><td class="label">CYCLE COUNT</td><td>264</td></tr>
+          </table>
+          <h2>Recent usage</h2>
+          <table>
+            <thead><tr><th>START TIME</th><th>STATE</th><th>SOURCE</th><th colspan="2">CAPACITY REMAINING</th></tr></thead>
+            <tr><td class="dateTime"><span class="date">2026-12-22</span><span class="time">09:10:00</span></td><td class="state">Active</td><td class="acdc">Battery</td><td class="percent">94 %</td><td class="mw">46,295 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">11:30:00</span></td><td class="state">Connected standby</td><td class="acdc">Battery</td><td class="percent">58 %</td><td class="mw">28,565 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">12:45:00</span></td><td class="state">Active</td><td class="acdc">AC</td><td class="percent">56 %</td><td class="mw">27,580 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date">2026-12-23</span><span class="time">10:05:00</span></td><td class="state">Active</td><td class="acdc">Battery</td><td class="percent">89 %</td><td class="mw">43,832 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">13:20:00</span></td><td class="state">Active</td><td class="acdc">AC</td><td class="percent">41 %</td><td class="mw">20,192 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">15:37:00</span></td><td class="state">Report generated</td><td class="acdc">AC</td><td class="percent">82 %</td><td class="mw">40,385 mWh</td></tr>
+          </table>
+          <h2>Battery usage</h2>
+          <table>
+            <thead><tr><th>START TIME</th><th>STATE</th><th>DURATION</th><th colspan="2">ENERGY DRAINED</th></tr></thead>
+            <tr><td class="dateTime"><span class="date">2026-12-21</span><span class="time">10:00:00</span></td><td class="state">Active</td><td class="hms">1:42:00</td><td class="percent">38 %</td><td class="mw">18,715 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">14:15:00</span></td><td class="state">Active</td><td class="hms">0:55:00</td><td class="percent">26 %</td><td class="mw">12,805 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date">2026-12-22</span><span class="time">09:10:00</span></td><td class="state">Active</td><td class="hms">2:20:00</td><td class="percent">36 %</td><td class="mw">17,730 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date"> </span><span class="time">11:30:00</span></td><td class="state">Connected standby</td><td class="hms">1:15:00</td><td class="percent">2 %</td><td class="mw">985 mWh</td></tr>
+            <tr><td class="dateTime"><span class="date">2026-12-23</span><span class="time">10:05:00</span></td><td class="state">Active</td><td class="hms">3:15:00</td><td class="percent">48 %</td><td class="mw">23,640 mWh</td></tr>
+          </table>
+          <h2>Usage history</h2>
+          <table>
+            <thead><tr><th>PERIOD</th><th>BAT ACT</th><th>BAT CS</th><th>AC ACT</th><th>AC CS</th></tr></thead>
+            <tr><td class="dateTime">2026-11-30 - 2026-12-07</td><td class="hms">18:10:00</td><td class="hms">6:40:00</td><td class="hms">26:15:00</td><td class="hms">4:10:00</td></tr>
+            <tr><td class="dateTime">2026-12-07 - 2026-12-14</td><td class="hms">21:25:00</td><td class="hms">8:15:00</td><td class="hms">22:50:00</td><td class="hms">3:20:00</td></tr>
+            <tr><td class="dateTime">2026-12-14 - 2026-12-18</td><td class="hms">12:40:00</td><td class="hms">3:50:00</td><td class="hms">14:30:00</td><td class="hms">2:05:00</td></tr>
+            <tr><td class="dateTime">2026-12-19</td><td class="hms">3:10:00</td><td class="hms">1:15:00</td><td class="hms">4:45:00</td><td class="hms">0:40:00</td></tr>
+            <tr><td class="dateTime">2026-12-20</td><td class="hms">2:35:00</td><td class="hms">0:45:00</td><td class="hms">5:10:00</td><td class="hms">0:55:00</td></tr>
+            <tr><td class="dateTime">2026-12-21</td><td class="hms">4:05:00</td><td class="hms">1:20:00</td><td class="hms">3:15:00</td><td class="hms">0:30:00</td></tr>
+            <tr><td class="dateTime">2026-12-22</td><td class="hms">3:42:00</td><td class="hms">1:45:00</td><td class="hms">4:18:00</td><td class="hms">0:50:00</td></tr>
+          </table>
+          <h2>Battery capacity history</h2>
+          <table>
+            <thead><tr><th>PERIOD</th><th>FULL</th><th>DESIGN</th></tr></thead>
+            <tr><td class="dateTime">2025-12-01 - 2026-01-01</td><td class="mw">56,400 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-02-01 - 2026-03-01</td><td class="mw">55,200 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-04-01 - 2026-05-01</td><td class="mw">54,100 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-06-01 - 2026-07-01</td><td class="mw">52,950 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-08-01 - 2026-09-01</td><td class="mw">51,600 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-10-01 - 2026-11-01</td><td class="mw">50,450 mWh</td><td class="mw">57,000 mWh</td></tr>
+            <tr><td class="dateTime">2026-11-15 - 2026-12-23</td><td class="mw">49,250 mWh</td><td class="mw">57,000 mWh</td></tr>
+          </table>
+          <h2>Battery life estimates</h2>
+          <table>
+            <thead><tr><th>PERIOD</th><th>FA</th><th>FCS</th><th>DA</th><th>DCS</th></tr></thead>
+            <tr><td class="dateTime">2026-02-01 - 2026-03-01</td><td class="hms">6:42:00</td><td class="hms">48:10:00</td><td class="hms">6:55:00</td><td class="hms">49:44:00</td></tr>
+            <tr><td class="dateTime">2026-05-01 - 2026-06-01</td><td class="hms">6:21:00</td><td class="hms">45:20:00</td><td class="hms">6:45:00</td><td class="hms">48:12:00</td></tr>
+            <tr><td class="dateTime">2026-08-01 - 2026-09-01</td><td class="hms">6:05:00</td><td class="hms">44:00:00</td><td class="hms">6:43:00</td><td class="hms">48:36:00</td></tr>
+            <tr><td class="dateTime">2026-11-15 - 2026-12-23</td><td class="hms">5:48:00</td><td class="hms">41:15:00</td><td class="hms">6:43:00</td><td class="hms">47:44:00</td></tr>
+          </table>
+          <table>
+            <tr><td class="dateTime">Since OS install</td><td class="hms">6:08:00</td><td class="hms">44:25:00</td><td class="hms">7:06:00</td><td class="hms">51:24:00</td></tr>
+          </table>
+        </body></html>`;
+      }
+
+      // Event wiring
+      const openFilePicker = () => el('fileInput').click();
+      el('uploadBtn').addEventListener('click', openFilePicker);
+      el('emptyUploadBtn').addEventListener('click', openFilePicker);
+      function prepareForPrint() {
+        if (!state.report) return;
+        const bat = state.report.batteries[state.selectedBattery] || state.report.batteries[0] || null;
+        document.querySelectorAll('#accordionStack .acc').forEach((accEl) => {
+          accEl.classList.add('open');
+          const collapse = accEl.querySelector('.acc-collapse');
+          const hint = accEl.querySelector('.acc-hint');
+          const btn = accEl.querySelector('.acc-trigger');
+          if (collapse) collapse.setAttribute('aria-hidden', 'false');
+          if (hint) hint.textContent = 'HIDE';
+          if (btn) btn.setAttribute('aria-expanded', 'true');
+        });
+        renderCapacityChart(state.report, bat);
+        renderLifeChart(state.report);
+        renderUsageChart(state.report);
+        renderDrainChart(state.report);
+      }
+      window.addEventListener('beforeprint', prepareForPrint);
+      el('printBtn').addEventListener('click', () => {
+        prepareForPrint();
+        setTimeout(() => window.print(), 60);
+      });
+      el('sampleBtn').addEventListener('click', () => loadHtmlString(buildSampleReportHtml(), 'sample', true));
+      el('exitSampleBtn').addEventListener('click', () => {
+        const live = window.__BATTERY_PULSE_DATA__;
+        if (live && live.rawHtml) loadHtmlString(live.rawHtml, 'live', false);
+        else showEmpty(live ? live.error : null);
+      });
+
+      el('fileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => loadHtmlString(String(reader.result || ''), 'manual', false);
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      el('batterySelect').addEventListener('change', (e) => {
+        state.selectedBattery = parseInt(e.target.value, 10) || 0;
+        renderDashboard();
+      });
+
+      // Accordions
+      document.querySelectorAll('#accordionStack .acc').forEach((accEl) => {
+        const trigger = accEl.querySelector('.acc-trigger');
+        trigger.addEventListener('click', () => {
+          setAccordionState(accEl, !accEl.classList.contains('open'));
+        });
+      });
+
+      el('expandAllBtn').addEventListener('click', () => {
+        const nodes = Array.from(document.querySelectorAll('#accordionStack .acc'));
+        nodes.forEach((accEl, idx) => {
+          setTimeout(() => setAccordionState(accEl, true), prefersReducedMotion() ? 0 : idx * 65);
+        });
+      });
+
+      el('collapseAllBtn').addEventListener('click', () => {
+        const nodes = Array.from(document.querySelectorAll('#accordionStack .acc')).reverse();
+        nodes.forEach((accEl, idx) => {
+          setTimeout(() => setAccordionState(accEl, false), prefersReducedMotion() ? 0 : idx * 45);
+        });
+      });
+
+      // Capacity chart toggle
+      el('capModeSeg').querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.capMode = btn.dataset.mode;
+          el('capModeSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+          if (state.report && isAccOpen('trend')) {
+            renderCapacityChart(state.report, state.report.batteries[state.selectedBattery] || null);
+          }
+        });
+      });
+
+      // Table controls
+      el('dataTabs').querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderTable();
+        });
+      });
+
+      el('tableSearch').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderTable();
+      });
+
+      el('rowLimit').addEventListener('change', (e) => {
+        state.rowLimit = parseInt(e.target.value, 10) || 0;
+        renderTable();
+      });
+
+      // Drag and drop
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragDepth++;
+          el('dropOverlay').classList.add('show');
+        }
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) el('dropOverlay').classList.remove('show');
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        el('dropOverlay').classList.remove('show');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => loadHtmlString(String(reader.result || ''), 'manual', false);
+        reader.readAsText(file);
+      });
+
+      // Responsive SVG redraw
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(redrawOpenCharts, 120);
+      });
+
+      // Auto-load payload generated by BatteryHealth.bat
+      const live = window.__BATTERY_PULSE_DATA__;
+      if (live && live.rawHtml) {
+        loadHtmlString(live.rawHtml, 'live', false);
+      } else if (live && live.error) {
+        showEmpty(live.error);
+      } else {
+        showEmpty(null);
+      }
+    })();
+  </script>
+</body>
+</html>
